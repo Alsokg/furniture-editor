@@ -12,6 +12,8 @@
  *        add --only 18 (repeatable) to export just those thicknesses;
  *        also writes out/name-hardware.csv — ViyarPro's «Доданий товар» import list)
  *   node src/toolsV2/cli.ts hardware --file in.json --out list.csv   (just the hardware list)
+ *   node src/toolsV2/cli.ts catalog search "<text>" [--limit 10]   (viyar.ua catalog: code, title, price, stock, size)
+ *   node src/toolsV2/cli.ts catalog get <code> [<code>…]
  *   node src/toolsV2/cli.ts rules list
  *   node src/toolsV2/cli.ts rules explain <id>
  *   node src/toolsV2/cli.ts rules check
@@ -25,15 +27,28 @@ import { build } from './construction.ts';
 import { connect } from './engine.ts';
 import { ToolError } from './errors.ts';
 import { runAllExamples } from './examples.ts';
+import { catalogGet, catalogSearch } from './catalog.ts';
 import { loadRules } from './node.ts';
 import { renderHtml } from './view.ts';
 import { exportViyarProject, hardwareCsv, readBands } from './viyarProject.ts';
 
 const USAGE =
-  "usage: cli.ts connect|build '<json>' | connect|build --file <path> | connect|build - | view --file <in.json> --out <page.html> | export --file <in.json> --out <prefix> [--article <t>=<code>]… [--only <t>]… | hardware --file <in.json> --out <list.csv> | rules list | rules explain <id> | rules check";
+  "usage: cli.ts connect|build '<json>' | connect|build --file <path> | connect|build - | view --file <in.json> --out <page.html> | export --file <in.json> --out <prefix> [--article <t>=<code>]… [--only <t>]… | hardware --file <in.json> --out <list.csv> | catalog search <text> [--limit <n>] | catalog get <code>… | rules list | rules explain <id> | rules check";
 
-function main(argv: string[]): number {
+function main(argv: string[]): number | Promise<number> {
   const [cmd, sub, arg] = argv;
+  if (cmd === 'catalog') {
+    if (sub === 'search') {
+      const words = argv.slice(2);
+      const i = words.indexOf('--limit');
+      const limit = i >= 0 ? Number(words[i + 1]) : 10;
+      if (!(Number.isInteger(limit) && limit >= 1 && limit <= 50)) throw new ToolError('bad-input', '--limit must be a whole number from 1 to 50.', { field: '--limit' });
+      const query = (i >= 0 ? [...words.slice(0, i), ...words.slice(i + 2)] : words).join(' ');
+      return catalogSearch(query, limit).then((r) => print({ ok: true, ...r }));
+    }
+    if (sub === 'get') return catalogGet(argv.slice(2)).then((r) => print({ ok: true, ...r }));
+    return usage();
+  }
   if (cmd === 'connect' || cmd === 'build') {
     const text = sub === '--file' ? readFileSync(arg, 'utf8') : sub === '-' ? readFileSync(0, 'utf8') : sub;
     if (!text) return usage();
@@ -133,10 +148,16 @@ function usage(): number {
   return 2;
 }
 
-try {
-  process.exitCode = main(process.argv.slice(2));
-} catch (e) {
+function fail(e: unknown): void {
   if (!(e instanceof ToolError)) throw e;
   print({ ok: false, error: e.toJSON() });
   process.exitCode = 1;
+}
+
+try {
+  const code = main(process.argv.slice(2));
+  if (typeof code === 'number') process.exitCode = code;
+  else code.then((c) => (process.exitCode = c), fail);
+} catch (e) {
+  fail(e);
 }

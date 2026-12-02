@@ -15,7 +15,7 @@ is guessed.
 | `rules/` | The knowledge: one Markdown file per rule — values in a YAML header, reasoning in the body, worked examples that run as tests. Format: [rules/README.md](rules/README.md) |
 | `src/toolsV2/` | The engine and CLI over those rules (TypeScript, run directly by Node 24 — no build step) |
 | `samples/v2/` | Inputs for the `build` tool |
-| `docs/` | Reference: ViyarPro `.project` format, viyar.ua catalog API, notes from the deleted exporters |
+| `docs/` | Reference: ViyarPro `.project` format, viyar.ua catalog API (and `cli.ts catalog`), notes from the deleted exporters |
 | `drill-skill/`, `.claude/skills/` | Background knowledge on connectors and drilling, used when writing new rules |
 
 ## Commands
@@ -30,6 +30,8 @@ node src/toolsV2/cli.ts build --file samples/v2/wardrobe-2-section.json   # 2-se
 node src/toolsV2/cli.ts view --file samples/v2/wardrobe-2-section.json --out out/wardrobe.html   # HTML drawing
 node src/toolsV2/cli.ts export --file samples/v2/wardrobe-2-section.json --out out/wardrobe --article 18=<code> --article 3=<code>   # ViyarPro .project per thickness + hardware CSV
 node src/toolsV2/cli.ts hardware --file samples/v2/wardrobe-2-section.json --out out/wardrobe-hardware.csv   # just the hardware list
+node src/toolsV2/cli.ts catalog search "ДСП Kronospan 3025"   # viyar.ua catalog: code, price, stock, thickness
+node src/toolsV2/cli.ts catalog get 35178 157909          # check exact codes
 ```
 
 Output is always JSON: `{"ok": true, ...}` or `{"ok": false, "error": {"code", "message", ...}}`.

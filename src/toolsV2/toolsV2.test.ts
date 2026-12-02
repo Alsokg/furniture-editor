@@ -9,6 +9,7 @@ import { evalExpr } from './expr.ts';
 import { loadRules } from './node.ts';
 import { buildRuleSet, parseRuleFile } from './rules.ts';
 import { exportViyarProject, hardwareCsv, readBands } from './viyarProject.ts';
+import { bandSize, catalogGet, catalogSearch, sheetSize, toItem } from './catalog.ts';
 
 const rules = loadRules();
 
@@ -300,5 +301,37 @@ describe('export — edge bands', () => {
     expect(codeOf(() => readBands({ ...input.bands, door: { ...input.bands.door, article: 'oak' } }))).toBe('bad-input');
     const narrow = { article: '1', name: 'thin', height: 16, thickness: 1 };
     expect(codeOf(() => exportViyarProject(result, input.articles, [18], { carcass: narrow, door: narrow }))).toBe('bad-input');
+  });
+});
+
+describe('catalog — parsing (offline)', () => {
+  it('reads sheet sizes from the slug in every form seen', () => {
+    expect(sheetSize('dsp_lam_kronospan_3025_pr_dub_sonoma_svetlyy_2800kh2070kh16_mm', '')).toEqual({ length: 2800, width: 2070, thickness: 16, from: 'slug' });
+    expect(sheetSize('kronospan_3025_pr_dub_sonoma_svet_2800_2070_18', '')).toEqual({ length: 2800, width: 2070, thickness: 18, from: 'slug' });
+    expect(sheetSize('lkhdf_dub_sonoma_svetlyy_3025_kronospan_3mm', '')).toEqual({ thickness: 3, from: 'slug' });
+  });
+
+  it('falls back to the title, and says so', () => {
+    expect(sheetSize('no_size_here', 'ДСП 2800х2070х18 мм')).toEqual({ length: 2800, width: 2070, thickness: 18, from: 'title' });
+    expect(sheetSize(null, 'ХДФ Дуб Сонома 3мм')).toEqual({ thickness: 3, from: 'title' });
+    expect(sheetSize('x', 'no size')).toBeUndefined();
+  });
+
+  it('reads edge band sizes from the title', () => {
+    expect(bandSize('D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм (100 м.п.) Maag')).toEqual({ height: 22, thickness: 2, from: 'title' });
+    expect(bandSize('Крайка 22x0,8 мм')).toEqual({ height: 22, thickness: 0.8, from: 'title' });
+  });
+
+  it('only parses sizes for sheet materials and bands', () => {
+    const base = { product_code: 190106, product_title: 'Конфірмат 7,0х50 мм', price: 1.21, base_measure: { name: 'шт' }, availability_status_type: 'in_stock' };
+    const hw = toItem({ ...base, path: 'catalog/mebelnaya_furnitura/styazhki', slug: 'konfirmat' });
+    expect(hw).toEqual({ code: '190106', title: 'Конфірмат 7,0х50 мм', price: 1.21, unit: 'шт', stock: 'in_stock', path: 'catalog/mebelnaya_furnitura/styazhki', slug: 'konfirmat' });
+    expect(toItem({ ...base, path: 'catalog/plitnye_materialy/dsp/x', slug: 'a_2800kh2070kh18_mm' }).sheet?.thickness).toBe(18);
+  });
+
+  it('rejects bad input before any network call', async () => {
+    await expect(catalogGet(['oak'])).rejects.toMatchObject({ code: 'bad-input' });
+    await expect(catalogGet([])).rejects.toMatchObject({ code: 'missing-input' });
+    await expect(catalogSearch('  ')).rejects.toMatchObject({ code: 'missing-input' });
   });
 });
