@@ -8,6 +8,7 @@ import { partialMismatch, runExample } from './examples.ts';
 import { evalExpr } from './expr.ts';
 import { loadRules } from './node.ts';
 import { buildRuleSet, parseRuleFile } from './rules.ts';
+import { exportViyarProject, hardwareCsv, readBands } from './viyarProject.ts';
 
 const rules = loadRules();
 
@@ -176,5 +177,128 @@ describe('build — 600×720×500 box with a door', () => {
       expect(e).toBeInstanceOf(ToolError);
       expect((e as ToolError).details).toMatchObject({ joint: 'side-left + bottom', outer_face: 'left' });
     }
+  });
+});
+
+describe('export — ViyarPro .project', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+  const result = build(rules, input);
+  const { files, notes } = exportViyarProject(result, { '18': '18073', '3': '12345' });
+  const board = files.find((f) => f.thickness === 18)!;
+  const back = files.find((f) => f.thickness === 3)!;
+
+  it('writes one file per board thickness, each with its own article', () => {
+    expect(files.map((f) => [f.thickness, f.article, f.panels.length])).toEqual([
+      [18, '18073', 14],
+      [3, '12345', 1],
+    ]);
+    expect(board.xml.match(/type="sheet"/g)).toHaveLength(1);
+    expect(board.xml).toContain('<viyar version="27">');
+    expect(back.xml).not.toContain('type="band"');
+  });
+
+  it('groups identical panels and carries every hole', () => {
+    expect(board.details).toBe(10);
+    expect(board.xml).toMatch(/amount="5" widthFull="571" heightFull="587"/);
+    expect(board.xml.match(/type="drilling"/g)).toHaveLength(board.holes);
+    expect(board.holes).toBe(result.panels.filter((p) => p.cut.t === 18).reduce((n, p) => n + p.drills.length, 0));
+  });
+
+  it('vertical-grain panels lie with their height along x; doors are tagged and 2 mm banded', () => {
+    expect(board.xml).toMatch(/widthFull="2100" heightFull="597" multiplicity="1" grain="1" description="side-left"/);
+    expect(board.xml).toMatch(/detKind="door" description="door-top-left"/);
+    expect(board.xml).toMatch(/<left type="kromka" param="3"/);
+  });
+
+  it('through holes are written t + 5 deep', () => {
+    expect(board.xml).toMatch(/side="1" x="582" y="37" xo="582" yo="37" xl="0" yl="0" d="7" depth="23"/);
+  });
+
+  it('flags sizes that are not whole millimetres', () => {
+    expect(notes.some((n) => n.includes('door-top-left 445.5×595.5'))).toBe(true);
+  });
+
+  it('--only exports just the asked thicknesses and says what it left out', () => {
+    const r = exportViyarProject(result, { '18': '18073' }, [18]);
+    expect(r.files.map((f) => f.thickness)).toEqual([18]);
+    expect(r.notes.some((n) => n.includes('3 mm (back)'))).toBe(true);
+    expect(codeOf(() => exportViyarProject(result, { '18': '18073' }, [16]))).toBe('bad-input');
+  });
+
+  it('never invents an article', () => {
+    expect(codeOf(() => exportViyarProject(result, { '18': '18073' }))).toBe('missing-input');
+    expect(codeOf(() => exportViyarProject(result, { '18': 'oak', '3': '1' }))).toBe('bad-input');
+  });
+});
+
+describe('hardware list', () => {
+  const wardrobe = build(rules, JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8')));
+
+  it('connect counts hardware per connection point', () => {
+    const r = connect(rules, { ...BASE, connector: 'confirmat', length: 597 });
+    expect(r.hardware).toEqual([{ name: 'Конфірмат (стяжка) оцинков. 7,0х50 мм під шестигранник', code: '190106', qty: 4 }]);
+    // minifix: cam, dowel, sleeve — 3 points on a 497 joint
+    expect(connect(rules, BASE).hardware.map((h) => [h.code, h.qty])).toEqual([['61281', 3], ['57722', 3], ['116765', 3]]);
+  });
+
+  it('build sums it over every joint', () => {
+    expect(wardrobe.hardware.map((h) => [h.code ?? null, h.qty, h.joints.length])).toEqual([
+      ['61281', 16, 4], // minifix cams: 4 side joints × 4 points
+      ['57722', 16, 4], // minifix dowels
+      ['116765', 16, 4], // dowel sleeves
+      ['190106', 8, 2], // confirmats: 2 divider joints × 4 points
+      ['190093', 20, 10], // shelf pins: 10 shelf-wall joints × 2
+      ['176223', 12, 4], // hinges: 4 + 4 + 2 + 2
+    ]);
+  });
+
+  it('CSV keeps items without a code out, and says so', () => {
+    const h = hardwareCsv([{ name: 'x', qty: 2 }, { name: 'y', code: '5', qty: 1 }]);
+    expect(h.rows).toBe(1);
+    expect(h.leftOut).toEqual([{ name: 'x', qty: 2 }]);
+  });
+
+  it('CSV is ViyarPro\'s import format, one row per code', () => {
+    const h = hardwareCsv(wardrobe.hardware);
+    const lines = h.csv.split('\n');
+    expect(lines[0]).toBe('\uFEFFКод;Кількість;Назва');
+    expect(lines.slice(1, -1).map((l) => l.split(";").slice(0, 2).join(";"))).toEqual([
+      "61281;16", "57722;16", "116765;16", "190106;8", "190093;20", "176223;12",
+    ]);
+    expect(lines.at(-1)).toBe("");
+    expect(h.leftOut).toEqual([]);
+  });
+
+  it('CSV merges lines with the same code', () => {
+    expect(hardwareCsv([{ name: 'a', code: '1', qty: 2 }, { name: 'a', code: '1', qty: 3 }]).csv).toContain('1;5;a');
+  });
+});
+
+describe('export — edge bands', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+  const result = build(rules, input);
+
+  it('uses the input bands; one shared band becomes one band material', () => {
+    const { files, notes } = exportViyarProject(result, input.articles, [18], readBands(input.bands));
+    const xml = files[0].xml;
+    expect(xml).toContain('type="sheet" article="35178"');
+    expect(xml.match(/type="band"/g)).toHaveLength(1);
+    expect(xml).toContain('<material id="2" type="band" article="157909" name="D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм Maag" height="22" thickness="2" />');
+    expect(xml).not.toMatch(/param="3"/);
+    expect(xml).toMatch(/<bottom type="kromka" param="2"/);
+    expect(notes.some((n) => n.includes('No "bands"'))).toBe(false);
+  });
+
+  it('without bands it falls back to generic uncoded ones and says so', () => {
+    const { files, notes } = exportViyarProject(result, input.articles, [18]);
+    expect(files[0].xml.match(/type="band" article=""/g)).toHaveLength(2);
+    expect(notes.some((n) => n.includes('No "bands"'))).toBe(true);
+  });
+
+  it('rejects incomplete or impossible bands', () => {
+    expect(codeOf(() => readBands({ carcass: input.bands.carcass }))).toBe('missing-input');
+    expect(codeOf(() => readBands({ ...input.bands, door: { ...input.bands.door, article: 'oak' } }))).toBe('bad-input');
+    const narrow = { article: '1', name: 'thin', height: 16, thickness: 1 };
+    expect(codeOf(() => exportViyarProject(result, input.articles, [18], { carcass: narrow, door: narrow }))).toBe('bad-input');
   });
 });

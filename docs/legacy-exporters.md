@@ -3,7 +3,8 @@
 The original React editor had three exporters. The code was deleted on
 2026-12-02 when the project moved to `rules/` + `src/toolsV2/` only; it is still
 in git history at commit **`0d9c47a`** (paths below). This page keeps what
-those exporters had learned, for when toolsV2 gets an export step.
+those exporters had learned. The ViyarPro `.project` export is back as
+`src/toolsV2/viyarProject.ts` (`cli.ts export`), built on the lessons below.
 
 | Exporter | Was at | Status |
 |---|---|---|

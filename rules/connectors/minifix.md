@@ -18,6 +18,10 @@ holes:
     v: 34
     d: 15
     depth: 13.5
+hardware:
+  - { name: "Ексцентрикова стяжка Rastex 15/18, цинк (9056599) Hettich", code: "61281", per_point: 1 }
+  - { name: "Дюбель Twister під Rastex DU232 (9047644) Hettich", code: "57722", per_point: 1 }
+  - { name: "Муфта під єврогвинт L=11 D=8, забивна, для Rastex DU232, пластик, нерозтискна, №49 (9015676) Hettich", code: "116765", per_point: 1 }
 examples:
   - name: 18 mm board
     in: { t_a: 18, t_b: 18 }
@@ -53,3 +57,13 @@ Limits:
   per point (a `connector.dowel` rule is not defined yet).
 - The cam must still be reachable with a screwdriver after assembly — not
   checked yet.
+
+Hardware, per point (Hettich Rastex — the pair ViyarPro's own docs cite):
+- cam **Rastex 15/18** (`61281`) — the 15/18 size is for 18 mm board;
+- dowel **Twister DU232** (`57722`);
+- press-in **sleeve D=8 L=11** for DU232 (`116765`) — it fills the Ø8 × 11 bolt
+  hole and the dowel screws into it, so the holes above need no change.
+
+Check: Rastex comes in 24 and 34 mm cam spacings; this rule puts the cam axis
+34 mm from the end with an Ø8 × 34 end hole (ViyarPro's preset is 8 × 28, which
+it says suits both). Confirm DU232 is the 34 mm version, or move the cam to 24.

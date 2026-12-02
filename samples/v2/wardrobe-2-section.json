@@ -1,0 +1,22 @@
+{
+  "construction": "construction.wardrobe-2-section",
+  "width": 1200, "height": 2100, "depth": 600,
+  "t": 18, "t_back": 3, "door_gap": 3,
+  "left_inner": 573,
+  "upper_zone": 450,
+  "faces": {
+    "left":   { "outer_face_visible": true,  "outer_face_reachable": true },
+    "right":  { "outer_face_visible": true,  "outer_face_reachable": true },
+    "top":    { "outer_face_visible": false, "outer_face_reachable": true },
+    "bottom": { "outer_face_visible": false, "outer_face_reachable": true }
+  },
+  "conditions": { "reassembly": false, "caps_ok": false },
+  "articles": {
+    "18": "35178",
+    "3": "68063"
+  },
+  "bands": {
+    "carcass": { "article": "157909", "name": "D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм Maag", "height": 22, "thickness": 2 },
+    "door":    { "article": "157909", "name": "D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм Maag", "height": 22, "thickness": 2 }
+  }
+}

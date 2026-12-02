@@ -8,6 +8,7 @@ import type {
   Expr,
   HoleClass,
   HoleSite,
+  HardwareSpec,
   HoleSpec,
   JointRule,
   JointSpec,
@@ -86,7 +87,7 @@ export function parseRuleFile(path: string, text: string): Rule {
       };
     }
     case 'connector':
-      return { ...base, kind, holes: r.holes() };
+      return { ...base, kind, holes: r.holes(), hardware: r.hardware() };
     case 'placement': {
       const common = { ...base, kind, inset: r.num('inset'), min_spacing: r.num('min_spacing') };
       if (head.counts !== undefined) {
@@ -158,9 +159,11 @@ function checkConstruction(rule: ConstructionRule, rules: Rule[]): void {
   for (const p of rule.panels) {
     if (panels.has(p.id)) throw invalid(rule.file, `duplicate panel id "${p.id}"`);
     panels.set(p.id, p);
-    for (const field of ['w', 'h', 't'] as const) {
+    const exprs: [string, Expr][] = (['w', 'h', 't'] as const).map((f) => [f, p[f]]);
+    if (p.place) exprs.push(['place.x', p.place.x], ['place.y', p.place.y], ['place.z', p.place.z]);
+    for (const [field, value] of exprs) {
       try {
-        evalExpr(p[field], vars);
+        evalExpr(value, vars);
       } catch (e) {
         throw invalid(rule.file, `panel "${p.id}".${field}: ${(e as Error).message}`);
       }
@@ -174,10 +177,14 @@ function checkConstruction(rule: ConstructionRule, rules: Rule[]): void {
     const joint = rules.find((r): r is JointRule => r.kind === 'joint' && r.a === a.role && r.b === b.role);
     if (!joint) throw invalid(rule.file, `${where}: no joint rule with a: ${a.role}, b: ${b.role}`);
     if (joint.select && !j.outer_face) throw invalid(rule.file, `${where}: ${joint.id} chooses its connector, so "outer_face" is required`);
-    try {
-      evalExpr(j.length, vars);
-    } catch (e) {
-      throw invalid(rule.file, `${where}.length: ${(e as Error).message}`);
+    for (const field of ['length', 'at'] as const) {
+      const value = j[field];
+      if (value === undefined) continue;
+      try {
+        evalExpr(value, vars);
+      } catch (e) {
+        throw invalid(rule.file, `${where}.${field}: ${(e as Error).message}`);
+      }
     }
   });
 }
@@ -301,6 +308,25 @@ class Reader {
     });
   }
 
+  hardware(): HardwareSpec[] {
+    const v = this.head.hardware ?? [];
+    if (!Array.isArray(v)) throw invalid(this.path, '"hardware" must be a list');
+    return v.map((h, i) => {
+      const where = `hardware ${i + 1}`;
+      if (!isObj(h) || typeof h.name !== 'string' || !h.name.trim()) throw invalid(this.path, `${where}: "name" must be a non-empty string`);
+      if (typeof h.per_point !== 'number' || !Number.isInteger(h.per_point) || h.per_point < 1) {
+        throw invalid(this.path, `${where}: "per_point" must be a whole number ≥ 1`);
+      }
+      let code: string | undefined;
+      if (h.code !== undefined && h.code !== null) {
+        code = String(h.code);
+        if (!/^\d+$/.test(code)) throw invalid(this.path, `${where}: "code" must be a catalog code (digits), got ${JSON.stringify(h.code)}`);
+      }
+      if (h.name.includes(';')) throw invalid(this.path, `${where}: "name" must not contain ";" (it is the CSV separator)`);
+      return { name: h.name, per_point: h.per_point, ...(code ? { code } : {}) };
+    });
+  }
+
   counts(): { up_to?: number; count: number }[] {
     const v = this.head.counts;
     if (!Array.isArray(v) || v.length === 0) throw invalid(this.path, '"counts" must be a non-empty list');
@@ -337,6 +363,17 @@ class Reader {
       if (!Array.isArray(p.edging) || !p.edging.every((e) => (EDGES as readonly unknown[]).includes(e))) {
         throw invalid(this.path, `${where}: "edging" must be a list of ${EDGES.join(', ')}`);
       }
+      let place: PanelSpec['place'];
+      if (p.place !== undefined) {
+        const pl = p.place;
+        if (!isObj(pl) || !['side', 'flat', 'front'].includes(pl.plane as string)) {
+          throw invalid(this.path, `${where}: "place" must be { x, y, z, plane: side|flat|front }`);
+        }
+        for (const key of ['x', 'y', 'z'] as const) {
+          if (typeof pl[key] !== 'number' && typeof pl[key] !== 'string') throw invalid(this.path, `${where}: "place.${key}" must be a number or expression`);
+        }
+        place = { x: pl.x as Expr, y: pl.y as Expr, z: pl.z as Expr, plane: pl.plane as 'side' | 'flat' | 'front' };
+      }
       return {
         id: p.id as string,
         role: p.role as string,
@@ -346,6 +383,7 @@ class Reader {
         t: p.t as Expr,
         grain: p.grain,
         edging: p.edging as PanelSpec['edging'],
+        ...(place ? { place } : {}),
       };
     });
   }
@@ -358,14 +396,18 @@ class Reader {
       if (!isObj(j)) throw invalid(this.path, `${where} must be a mapping`);
       if (typeof j.a !== 'string' || typeof j.b !== 'string') throw invalid(this.path, `${where}: "a" and "b" must be panel ids`);
       if (typeof j.length !== 'number' && typeof j.length !== 'string') throw invalid(this.path, `${where}: "length" must be a number or expression`);
-      if (j.b_end !== 'left' && j.b_end !== 'right') throw invalid(this.path, `${where}: "b_end" must be left or right`);
+      if (j.b_end !== undefined && j.b_end !== 'left' && j.b_end !== 'right') throw invalid(this.path, `${where}: "b_end" must be left or right`);
       if (j.outer_face !== undefined && typeof j.outer_face !== 'string') throw invalid(this.path, `${where}: "outer_face" must be a string`);
+      if (j.at !== undefined && typeof j.at !== 'number' && typeof j.at !== 'string') throw invalid(this.path, `${where}: "at" must be a number or expression`);
+      if (j.a_face !== undefined && j.a_face !== 'inner' && j.a_face !== 'outer') throw invalid(this.path, `${where}: "a_face" must be inner or outer`);
       return {
         a: j.a,
         b: j.b,
         length: j.length,
-        b_end: j.b_end,
+        ...(j.b_end !== undefined ? { b_end: j.b_end as 'left' | 'right' } : {}),
         ...(j.outer_face !== undefined ? { outer_face: j.outer_face as string } : {}),
+        ...(j.at !== undefined ? { at: j.at as Expr } : {}),
+        ...(j.a_face !== undefined ? { a_face: j.a_face as 'inner' | 'outer' } : {}),
       };
     });
   }

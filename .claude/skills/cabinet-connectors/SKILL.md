@@ -45,7 +45,7 @@ the edge and the other = depth-into-thickness (see `drilling.ts` header).
 
 | Connector | Use | Holes (per point) |
 |---|---|---|
-| **Confirmat** (євровинт) | Default carcass butt joint. Cheap, strong, fast. Head is visible → cap it on show faces. Needs no glue. | Ø7 **through** the passing panel face (side 1/6) + Ø5 **end-face** pilot in the mating panel edge, depth ~34. Optional Ø7.1 countersink on the outer face. |
+| **Confirmat** (євровинт) | Default carcass butt joint. Cheap, strong, fast. Head is visible → cap it on show faces. Needs no glue. | Ø7 **through** the passing panel face (side 1/6) + Ø4.5 **end-face** pilot in the mating panel edge, depth 30 (ViyarPro's confirmat holes; Ø5 is not an allowed ViyarPro end diameter). Optional Ø7.1 countersink on the outer face. |
 | **Minifix / eccentric cam** (ексцентрик, Rastex 15) | Hidden joints on show surfaces; knock-down furniture (repeated assembly). More holes, higher cost. | Ø15 **blind** cam bore in a face (side 1/6), depth ~13.5, **cam axis 34 mm** (or 24) from the joint edge + Ø8 **end-face** bolt hole in the mating edge, depth ~34 + Ø8/Ø5 channel joining cam bore to the edge. ViyarPro auto-matches the cam hardware to the Ø15+Ø8 pattern. |
 | **Minifix + dowel** | Premium: cam clamps, dowel aligns and takes shear. Standard for quality flat-pack. | Minifix set (above) **plus** a Ø8 dowel: Ø8 blind in the face + Ø8 in the mating edge, one per point beside the cam. |
 | **Dowel** (шкант, Ø8) | Alignment only, permanent, glued. Not a stand-alone knock-down connector. | Ø8 blind in the face + Ø8 end-face in the edge. |
@@ -101,7 +101,7 @@ Carcass joints are always a **vertical panel** (side) meeting the **end** of a
   panel you drill *into the flat* of; the **edge hole** (pilot/bolt) goes in the
   panel whose **end** butts the joint.
 - **Confirmat**: screw passes **through the side face** (Ø7) into the **top/
-  bottom end** (Ø5). So: face hole on the side, edge hole on the horizontal.
+  bottom end** (Ø4.5). So: face hole on the side, edge hole on the horizontal.
 - **Minifix**: put the **cam (Ø15)** where its bore stays hidden and won't
   collide — usually the **horizontal panel's face** (top/bottom/shelf), with the
   **bolt (Ø8)** into the **side edge**; flip if the show-face rule says
@@ -152,8 +152,8 @@ Per point, two holes:
   FACE, on the joint centreline (aligned with B's mid-thickness). ViyarPro
   `side` = the face (1/6); depth = through. Optional Ø7.1 countersink on the
   outer face for the cap.
-- **Panel B (horizontal):** Ø5 **end-face** pilot in the END edge, on
-  mid-thickness, depth ~34. ViyarPro `side` = 2/3/4/5.
+- **Panel B (horizontal):** Ø4.5 **end-face** pilot in the END edge, on
+  mid-thickness, depth 30. ViyarPro `side` = 2/3/4/5.
 
 ### Minifix / eccentric cam (Ø15 + Ø8) — hidden, for the visible outer box
 
@@ -194,7 +194,7 @@ positions can't drift); the exporter emits each as
 
 Implemented, switched by `params.boxConnector` ('minifix' | 'confirmat') which
 drives **all box AND divider joints** together:
-- **confirmat:** Ø7 through in the side/top/bottom face + Ø5 end pilots; divider
+- **confirmat:** Ø7 through in the side/top/bottom face + Ø5 end pilots (old generator; now Ø4.5 × 30 per ViyarPro); divider
   = Ø7 through the top/bottom into the divider ends.
 - **minifix:** Ø8 bolt anchor in the side/top/bottom face (blind) + Ø15 cam
   (@34 mm from the end) + Ø8 cross-hole in the mating end; same set on the

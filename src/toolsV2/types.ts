@@ -53,9 +53,21 @@ export interface HoleSpec {
   u_offset: Expr;
 }
 
+/** A purchased item one connection point of a connector uses. */
+export interface HardwareSpec {
+  /** What it is — for ViyarPro items, the catalog title. */
+  name: string;
+  /** ViyarPro / viyar.ua catalog code (product_code). Absent until a product is chosen. */
+  code?: string;
+  /** How many per connection point. */
+  per_point: number;
+}
+
 export interface ConnectorRule extends RuleBase {
   kind: 'connector';
   holes: HoleSpec[];
+  /** Items to buy, per connection point. Empty when the connector needs none. */
+  hardware: HardwareSpec[];
 }
 
 export interface PlacementRule extends RuleBase {
@@ -103,6 +115,22 @@ export interface PanelSpec {
   t: Expr;
   grain: 'vertical' | 'any';
   edging: ('front' | 'back' | 'left' | 'right')[];
+  /** Where the panel sits in the assembly — for drawings only, never for drilling. */
+  place?: PanelPlace<Expr>;
+}
+
+/**
+ * A panel's position in the assembly: its corner nearest (left, floor, front),
+ * x from the carcass's left outer face, y up from the floor, z back from the
+ * carcass front edge (a door in front has z = −t). `plane` says how the cut
+ * sizes lie: `side` = w along z, h along y (sides, dividers); `flat` = w along x,
+ * h along z (top, bottom, shelves); `front` = w along x, h along y (back, doors).
+ */
+export interface PanelPlace<N> {
+  x: N;
+  y: N;
+  z: N;
+  plane: 'side' | 'flat' | 'front';
 }
 
 export interface JointSpec {
@@ -111,10 +139,14 @@ export interface JointSpec {
   /** Panel id of the captured panel. */
   b: string;
   length: Expr;
-  /** Which end of panel b the joint is at (for a door: its hinge edge). */
-  b_end: 'left' | 'right';
+  /** Which end of panel b the joint is at (for a door: its hinge edge). Not needed by every joint. */
+  b_end?: 'left' | 'right';
   /** Which input face's conditions decide the connector (for select joints). */
   outer_face?: string;
+  /** Where on panel a the joint sits, for joints away from a's ends (divider, shelf). See flat.ts. */
+  at?: Expr;
+  /** Which face of panel a gets the face holes: its inner face (side 1, default) or outer face (side 6). */
+  a_face?: 'inner' | 'outer';
 }
 
 export interface ConstructionRule extends RuleBase {

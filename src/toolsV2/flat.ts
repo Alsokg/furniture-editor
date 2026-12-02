@@ -8,16 +8,29 @@ import type { Drill, JointHole, JointRule } from './types.ts';
  * This is the one place that knows panel frames. Conventions:
  *   - a carcass panel's inner face is written as side 1 (UNVERIFIED against a
  *     real ViyarPro import — see drill-skill/skill.md "unverified face conventions");
+ *   - a divider's side 1 is its left face (toward the left section), side 6 its right face;
  *   - a door's inner (back) face is side 6;
+ *   - vertical panels (side, divider): x runs up the height from the lower end, y back from the front edge;
+ *   - top / bottom: x runs left → right from the left end, y back from the front edge;
  *   - end holes carry x = position across the thickness, y = along the joint.
  */
 export interface FlatInput {
   /** Which end of panel b the joint is at (for a door: its hinge edge). */
-  b_end: 'left' | 'right';
+  b_end?: 'left' | 'right';
   /** Flat width of panel b (along X for top/bottom, across for a door), mm. */
-  b_width: number;
+  b_width?: number;
+  /** Height of panel b — needed for a divider's holes near its upper end. */
+  b_height?: number;
   /** Height of panel a (the side) — needed when the joint is at its top end. */
   a_height?: number;
+  /**
+   * Where the joint sits on panel a, along a's flat x, for joints away from a's ends:
+   *   - top/bottom ↔ divider: x of the divider's left face (side 1) on the top/bottom;
+   *   - side/divider ↔ shelf: height of the shelf's lower face above a's lower end.
+   */
+  a_at?: number;
+  /** Which face of panel a gets the face holes: inner (side 1, default) or outer (side 6). */
+  a_face?: 'inner' | 'outer';
 }
 
 type Mapper = (h: JointHole, f: FlatInput) => Drill;
@@ -26,28 +39,63 @@ type Mapper = (h: JointHole, f: FlatInput) => Drill;
 function sideFace(fromTop: boolean): Mapper {
   return (h, f) => {
     if (h.at !== 'a.inner_face') throw unmapped(h);
-    const x = fromTop ? requireHeight(f) - h.v : h.v;
+    const x = fromTop ? need(f, 'a_height', "the side height, for holes at the side's top end") - h.v : h.v;
     return drill(1, x, h.u, h);
   };
 }
 
 /** Top/bottom (panel b): end holes on edge 2/4, face holes on side 1 near that end. */
 const capturedCarcass: Mapper = (h, f) => {
-  if (h.at === 'b.end') return drill(f.b_end === 'left' ? 2 : 4, h.v, h.u, h);
-  if (h.at === 'b.inner_face') return drill(1, f.b_end === 'left' ? h.v : f.b_width - h.v, h.u, h);
+  const end = needEnd(f);
+  const width = need(f, 'b_width', 'the width of panel b');
+  if (h.at === 'b.end') return drill(end === 'left' ? 2 : 4, h.v, h.u, h);
+  if (h.at === 'b.inner_face') return drill(1, end === 'left' ? h.v : width - h.v, h.u, h);
   throw unmapped(h);
+};
+
+/** Top/bottom (panel a) with a divider standing on it: holes `v` to the right of the divider's left face. */
+const underDivider: Mapper = (h, f) => {
+  if (h.at !== 'a.inner_face') throw unmapped(h);
+  return drill(1, need(f, 'a_at', "the x of the divider's left face on panel a") + h.v, h.u, h);
+};
+
+/** Divider (panel b): its lower end (edge 2) stands on the bottom, its upper end (edge 4) meets the top. */
+function dividerEnd(upper: boolean): Mapper {
+  return (h, f) => {
+    if (h.at === 'b.end') return drill(upper ? 4 : 2, h.v, h.u, h);
+    if (h.at === 'b.inner_face') {
+      return drill(1, upper ? need(f, 'b_height', 'the divider height, for holes near its upper end') - h.v : h.v, h.u, h);
+    }
+    throw unmapped(h);
+  };
+}
+
+/** Wall (side or divider) carrying a shelf: holes `v` below the shelf's lower face. */
+const shelfWall: Mapper = (h, f) => {
+  if (h.at !== 'a.inner_face') throw unmapped(h);
+  return drill(f.a_face === 'outer' ? 6 : 1, need(f, 'a_at', "the height of the shelf's lower face on panel a") - h.v, h.u, h);
 };
 
 /** Door (panel b): cups in the back face (side 6), x along the height, y from the hinge edge. */
 const door: Mapper = (h, f) => {
   if (h.at !== 'b.inner_face') throw unmapped(h);
-  return drill(6, h.u, f.b_end === 'left' ? h.v : f.b_width - h.v, h);
+  const end = needEnd(f);
+  return drill(6, h.u, end === 'left' ? h.v : need(f, 'b_width', 'the door width') - h.v, h);
+};
+
+/** Panel with no holes of its own in this joint (e.g. a shelf resting on pins). */
+const none: Mapper = (h) => {
+  throw unmapped(h);
 };
 
 const MAPS: Record<string, { a: Mapper; b: Mapper }> = {
   'joint.side-bottom': { a: sideFace(false), b: capturedCarcass },
   'joint.side-top': { a: sideFace(true), b: capturedCarcass },
   'joint.side-door': { a: sideFace(false), b: door },
+  'joint.bottom-divider': { a: underDivider, b: dividerEnd(false) },
+  'joint.top-divider': { a: underDivider, b: dividerEnd(true) },
+  'joint.side-shelf': { a: shelfWall, b: none },
+  'joint.divider-shelf': { a: shelfWall, b: none },
 };
 
 export function flatHoles(joint: JointRule, holes: JointHole[], raw: unknown): Record<string, Drill[]> {
@@ -63,16 +111,24 @@ export function flatHoles(joint: JointRule, holes: JointHole[], raw: unknown): R
 }
 
 function drill(side: Drill['side'], x: number, y: number, h: JointHole): Drill {
-  return { side, x, y, d: h.d, depth: h.depth, ...(h.through ? { through: true } : {}) };
+  return { side, x: Math.round(x * 1000) / 1000, y, d: h.d, depth: h.depth, ...(h.through ? { through: true } : {}) };
 }
 
-function requireHeight(f: FlatInput): number {
-  if (typeof f.a_height !== 'number' || !(f.a_height > 0)) {
-    throw new ToolError('missing-input', 'flat.a_height (the side height) is required for holes at the side\'s top end.', {
-      missing: ['flat.a_height'],
-    });
+type NumField = 'b_width' | 'b_height' | 'a_height' | 'a_at';
+
+function need(f: FlatInput, field: NumField, what: string): number {
+  const v = f[field];
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    throw new ToolError('missing-input', `flat.${field} (${what}) is required for this joint.`, { missing: [`flat.${field}`] });
   }
-  return f.a_height;
+  return v;
+}
+
+function needEnd(f: FlatInput): 'left' | 'right' {
+  if (f.b_end !== 'left' && f.b_end !== 'right') {
+    throw new ToolError('missing-input', 'flat.b_end must be "left" or "right".', { missing: ['flat.b_end'] });
+  }
+  return f.b_end;
 }
 
 function unmapped(h: JointHole): ToolError {
@@ -80,12 +136,21 @@ function unmapped(h: JointHole): ToolError {
 }
 
 function checkFlat(raw: unknown): FlatInput {
-  const f = (typeof raw === 'object' && raw !== null ? raw : {}) as Partial<FlatInput>;
-  if (f.b_end !== 'left' && f.b_end !== 'right') {
-    throw new ToolError('missing-input', 'flat.b_end must be "left" or "right".', { missing: ['flat.b_end'] });
+  if (typeof raw !== 'object' || raw === null) throw new ToolError('missing-input', '"flat" must be an object.', { missing: ['flat'] });
+  const f = raw as Record<string, unknown>;
+  if (f.b_end !== undefined && f.b_end !== 'left' && f.b_end !== 'right') {
+    throw new ToolError('bad-input', 'flat.b_end must be "left" or "right".', { field: 'flat.b_end' });
   }
-  if (typeof f.b_width !== 'number' || !(f.b_width > 0)) {
-    throw new ToolError('missing-input', 'flat.b_width must be a positive number (the width of panel b).', { missing: ['flat.b_width'] });
+  if (f.a_face !== undefined && f.a_face !== 'inner' && f.a_face !== 'outer') {
+    throw new ToolError('bad-input', 'flat.a_face must be "inner" or "outer".', { field: 'flat.a_face' });
   }
-  return { b_end: f.b_end, b_width: f.b_width, ...(f.a_height !== undefined ? { a_height: f.a_height } : {}) };
+  for (const key of ['b_width', 'b_height', 'a_height'] as const) {
+    if (f[key] !== undefined && !(typeof f[key] === 'number' && f[key] > 0)) {
+      throw new ToolError('bad-input', `flat.${key} must be a positive number.`, { field: `flat.${key}` });
+    }
+  }
+  if (f.a_at !== undefined && !(typeof f.a_at === 'number' && Number.isFinite(f.a_at) && f.a_at >= 0)) {
+    throw new ToolError('bad-input', 'flat.a_at must be a number ≥ 0.', { field: 'flat.a_at' });
+  }
+  return f as FlatInput;
 }

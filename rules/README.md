@@ -20,12 +20,22 @@ that breaks a constraint is an error that names what is wrong.
 | `construction` | `construction/` | A whole piece of furniture: its panels (sizes as expressions over the inputs) and its joints |
 
 Notes per kind:
+- A `connector` may list `hardware` — items to buy per connection point:
+  `- { name, code, per_point }`. `code` is the viyar.ua / ViyarPro catalog code;
+  leave it out until a product is chosen (the item is then listed but kept out of
+  the ViyarPro hardware CSV). `build` sums hardware over every joint.
 - A `joint` with a single connector (e.g. `joint.side-door` → `hinge-cup`) needs no `select`.
 - A `placement` counts points either by spacing (`max_step` + `min_count`) or by a
   length table (`counts: [{up_to, count}, …, {count}]`), never both.
-- A `construction` joint names its two panel ids, the joint `length`, `b_end`
-  (which end of panel `b` it is at) and, when the joint chooses its connector,
-  `outer_face` — which entry of the input's `faces` holds that face's conditions.
+- A `construction` joint names its two panel ids, the joint `length`, and as the
+  joint needs them: `b_end` (which end of panel `b` it is at — sides' top/bottom,
+  a door's hinge edge), `at` (where on panel `a` it sits, for joints away from
+  `a`'s ends: a divider's left face on the top/bottom, a shelf's lower face on a
+  side/divider), `a_face: outer` (face holes go on `a`'s side 6 — a divider's
+  right face) and, when the joint chooses its connector, `outer_face` — which
+  entry of the input's `faces` holds that face's conditions.
+- `build` also checks the finished panels: face holes must not overlap on one
+  face, nor meet through the board from opposite faces (`holes-clash`).
 
 ## Common header fields
 

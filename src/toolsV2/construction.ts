@@ -1,7 +1,8 @@
-import { connect } from './engine.ts';
+import { CLASH_NOT_CHECKED, connect } from './engine.ts';
+import type { HardwareLine } from './engine.ts';
 import { ToolError } from './errors.ts';
 import { evalExpr } from './expr.ts';
-import type { ConstructionRule, Drill, Edging, RuleSet } from './types.ts';
+import type { ConstructionRule, Drill, Edging, PanelPlace, RuleSet } from './types.ts';
 
 export interface BuiltPanel {
   id: string;
@@ -11,7 +12,11 @@ export interface BuiltPanel {
   cut: { w: number; h: number; t: number };
   edging: Edging;
   drills: Drill[];
+  /** Position in the assembly, when the construction rule gives one (drawings only). */
+  place?: PanelPlace<number>;
 }
+
+const tidy = (n: number) => Math.round(n * 1000) / 1000;
 
 /**
  * Builds a whole piece of furniture from a construction rule: evaluates every
@@ -74,12 +79,23 @@ function buildFrom(rules: RuleSet, rule: ConstructionRule, input: Record<string,
         right: spec.edging.includes('right'),
       },
       drills: [],
+      ...(spec.place
+        ? {
+            place: {
+              x: tidy(evalExpr(spec.place.x, vars)),
+              y: tidy(evalExpr(spec.place.y, vars)),
+              z: tidy(evalExpr(spec.place.z, vars)),
+              plane: spec.place.plane,
+            },
+          }
+        : {}),
     });
   }
 
   const faces = isObj(input.faces) ? input.faces : {};
   const shared = isObj(input.conditions) ? input.conditions : {};
   const usedRules = new Set<string>([rule.id]);
+  const hardware = new Map<string, HardwareLine & { joints: string[] }>();
   const notes = new Set<string>();
   let notChecked: string[] = [];
 
@@ -96,11 +112,25 @@ function buildFrom(rules: RuleSet, rule: ConstructionRule, input: Record<string,
         t_a: a.cut.t,
         t_b: b.cut.t,
         ...(spec.outer_face ? { conditions: { ...shared, ...(isObj(face) ? face : {}) } } : {}),
-        flat: { b_end: spec.b_end, b_width: b.cut.w, a_height: a.cut.h },
+        flat: {
+          ...(spec.b_end ? { b_end: spec.b_end } : {}),
+          b_width: b.cut.w,
+          b_height: b.cut.h,
+          a_height: a.cut.h,
+          ...(spec.at !== undefined ? { a_at: evalExpr(spec.at, vars) } : {}),
+          ...(spec.a_face ? { a_face: spec.a_face } : {}),
+        },
       });
       a.drills.push(...r.flat![a.role]);
       b.drills.push(...r.flat![b.role]);
       r.rules.forEach((id) => usedRules.add(id));
+      for (const h of r.hardware) {
+        const key = `${h.code ?? ''}|${h.name}`;
+        const line = hardware.get(key) ?? { ...h, qty: 0, joints: [] };
+        line.qty += h.qty;
+        line.joints.push(label);
+        hardware.set(key, line);
+      }
       r.notes.forEach((n) => notes.add(n));
       notChecked = r.notChecked;
       return {
@@ -121,12 +151,21 @@ function buildFrom(rules: RuleSet, rule: ConstructionRule, input: Record<string,
     }
   });
 
+  const wallRule = rules.byId.get('constraint.min-wall');
+  const minWall = wallRule?.kind === 'constraint' && wallRule.check === 'min_wall' ? wallRule.min_wall : 0;
+  if (wallRule) usedRules.add(wallRule.id);
+  for (const p of panels.values()) checkFaceClashes(p, minWall);
+  notChecked = notChecked.map((s) =>
+    s === CLASH_NOT_CHECKED ? 'clashes between end (edge) holes and face holes, and with hinge-plate holes (no plate rule yet)' : s,
+  );
+
   return {
     ok: true as const,
     construction: rule.id,
     inputs: vars,
     panels: [...panels.values()],
     joints,
+    hardware: [...hardware.values()],
     rules: [...usedRules],
     notes: [...notes],
     notChecked,
@@ -134,6 +173,30 @@ function buildFrom(rules: RuleSet, rule: ConstructionRule, input: Record<string,
 }
 
 export type BuildResult = ReturnType<typeof build>;
+
+/**
+ * Face holes (side 1 / 6) of one panel must not meet: two holes on the same
+ * face must not overlap, and two holes on opposite faces that overlap in plan
+ * must leave at least `minWall` (from `constraint.min-wall`) of board between them.
+ */
+function checkFaceClashes(p: BuiltPanel, minWall: number): void {
+  const face = p.drills.filter((d) => d.side === 1 || d.side === 6);
+  for (let i = 0; i < face.length; i++) {
+    for (let j = i + 1; j < face.length; j++) {
+      const h1 = face[i];
+      const h2 = face[j];
+      const apart = Math.hypot(h1.x - h2.x, h1.y - h2.y);
+      if (apart >= (h1.d + h2.d) / 2 - 1e-9) continue;
+      if (h1.side !== h2.side && !h1.through && !h2.through && h1.depth + h2.depth <= p.cut.t - minWall + 1e-9) continue;
+      const at = (h: typeof h1) => `side ${h.side} (${h.x}, ${h.y}) Ø${h.d}×${h.through ? 'through' : h.depth}`;
+      throw new ToolError(
+        'holes-clash',
+        `Panel "${p.id}": hole at ${at(h1)} ${h1.side === h2.side ? 'overlaps' : `leaves less than ${minWall} mm of board to`} hole at ${at(h2)}. Move one of the joints (e.g. a shelf) or change its connector.`,
+        { panel: p.id, holes: [h1, h2], min_wall: minWall },
+      );
+    }
+  }
+}
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);

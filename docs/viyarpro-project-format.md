@@ -65,9 +65,24 @@ project (@currency @version=1 @costOperation @costMaterial @cost @date @orderDat
 - Edge `@param` for a `kromka` edge references a band material `@id`
   (= internal butt index + 2, because id 1 is the sheet).
 
+## Hardware («Доданий товар»)
+
+How a `.project` file carries purchased hardware is **not known**: no documented
+source shows it, and ViyarPro's own web-saved files are encrypted server-side.
+ViyarPro imports hardware separately from a CSV — UTF-8 with BOM, `;`-separated:
+
+```
+Код;Кількість;Назва
+190106;8;Конфірмат (стяжка) оцинков. 7,0х50 мм під шестигранник
+```
+
+`cli.ts export` / `cli.ts hardware` write this file from the connector rules'
+`hardware` lists.
+
 ## Generating it from furniture-editor
 
-> The exporter that did this was deleted (2026-12-02, see [legacy-exporters.md](legacy-exporters.md)); the steps below are kept for when toolsV2 gets an export step.
+> Implemented in `src/toolsV2/viyarProject.ts` (`cli.ts export`), as plain XML
+> (step 3 skipped — see [legacy-exporters.md](legacy-exporters.md)).
 
 1. Build the `project→viyar→{materials,details}` object with the attribute
    names above.

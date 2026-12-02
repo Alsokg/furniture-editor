@@ -136,9 +136,12 @@ export interface ConnectInput {
   flat?: FlatInput;
 }
 
+/** Reported by `connect`, which sees one joint only; `build` checks face-hole clashes across joints itself. */
+export const CLASH_NOT_CHECKED = 'clashes with other holes (hinge plates, shelf pins, other joints)';
+
 /** Things the engine does not check yet — reported with every answer. */
 const NOT_CHECKED = [
-  'clashes with other holes (hinge plates, shelf pins, other joints)',
+  CLASH_NOT_CHECKED,
   'tool access to the cam / screw after assembly',
   'end-hole depth against the length of the captured panel',
 ];
@@ -230,6 +233,12 @@ export function connect(rules: RuleSet, raw: unknown) {
     })),
   );
 
+  const hardware: HardwareLine[] = connectorRule(connector).hardware.map((h) => ({
+    name: h.name,
+    ...(h.code ? { code: h.code } : {}),
+    qty: points.length * h.per_point,
+  }));
+
   return {
     ok: true as const,
     joint: joint.id,
@@ -240,6 +249,7 @@ export function connect(rules: RuleSet, raw: unknown) {
     selection,
     points,
     holes,
+    hardware,
     ...(input.flat !== undefined ? { flat: flatHoles(joint, holes, input.flat) } : {}),
     rules: usedRules,
     notes: 'note' in selection && selection.note ? [selection.note] : [],
@@ -248,6 +258,14 @@ export function connect(rules: RuleSet, raw: unknown) {
 }
 
 export type ConnectResult = ReturnType<typeof connect>;
+
+/** Items to buy for a joint (or, summed, for a whole build). */
+export interface HardwareLine {
+  name: string;
+  /** Catalog code; absent until a product is chosen in the connector rule. */
+  code?: string;
+  qty: number;
+}
 
 // ─── input helpers ──────────────────────────────────────────────────────────
 

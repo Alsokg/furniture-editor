@@ -4,12 +4,12 @@ kind: construction
 title: One-section box with an overlay back and one overlay door
 inputs: [width, height, depth, t, t_back, door_gap]
 panels:
-  - { id: side-left, role: side, name: Side, w: depth - t_back, h: height, t: t, grain: vertical, edging: [front] }
-  - { id: side-right, role: side, name: Side, w: depth - t_back, h: height, t: t, grain: vertical, edging: [front] }
-  - { id: top, role: top, name: Top, w: width - 2 * t, h: depth - t_back, t: t, grain: any, edging: [front] }
-  - { id: bottom, role: bottom, name: Bottom, w: width - 2 * t, h: depth - t_back, t: t, grain: any, edging: [front] }
-  - { id: back, role: back, name: Back, w: width, h: height, t: t_back, grain: any, edging: [] }
-  - { id: door, role: door, name: Door, w: width - 2 * door_gap, h: height - 2 * door_gap, t: t, grain: vertical, edging: [front, back, left, right] }
+  - { id: side-left, role: side, name: Side, w: depth - t_back, h: height, t: t, grain: vertical, edging: [front], place: { x: 0, y: 0, z: 0, plane: side } }
+  - { id: side-right, role: side, name: Side, w: depth - t_back, h: height, t: t, grain: vertical, edging: [front], place: { x: width - t, y: 0, z: 0, plane: side } }
+  - { id: top, role: top, name: Top, w: width - 2 * t, h: depth - t_back, t: t, grain: any, edging: [front], place: { x: t, y: height - t, z: 0, plane: flat } }
+  - { id: bottom, role: bottom, name: Bottom, w: width - 2 * t, h: depth - t_back, t: t, grain: any, edging: [front], place: { x: t, y: 0, z: 0, plane: flat } }
+  - { id: back, role: back, name: Back, w: width, h: height, t: t_back, grain: any, edging: [], place: { x: 0, y: 0, z: depth - t_back, plane: front } }
+  - { id: door, role: door, name: Door, w: width - 2 * door_gap, h: height - 2 * door_gap, t: t, grain: vertical, edging: [front, back, left, right], place: { x: door_gap, y: door_gap, z: 0 - t, plane: front } }
 joints:
   - { a: side-left, b: bottom, length: depth - t_back, b_end: left, outer_face: left }
   - { a: side-right, b: bottom, length: depth - t_back, b_end: right, outer_face: right }
