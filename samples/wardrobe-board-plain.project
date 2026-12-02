@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<project currency="" version="1" costOperation="0" costMaterial="0" cost="0" date="" orderDate="" productFilter="false">
+	<viyar version="27">
+		<order delivery="" uuid="" />
+		<creator id="Bazis2Viyar" version="5.10" bazisVersion="2274" />
+		<constructor id="dsp" site="" />
+		<materials>
+			<material id="1" type="sheet" article="18073" name="Board 18mm" width="3000" height="3000" thickness="18" />
+			<material id="2" type="band" article="" name="PVC edge 22x0.5" height="22" thickness="0.5" />
+			<material id="3" type="band" article="" name="PVC edge 22x2" height="22" thickness="2" />
+		</materials>
+		<details>
+			<detail id="1" material="1" barcode="" amount="1" widthFull="2000" heightFull="557" multiplicity="1" grain="1" description="Side" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="1" x="1991" y="37" xo="1991" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="2" type="drilling" side="1" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="3" type="drilling" side="1" x="1991" y="278.5" xo="1991" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="4" type="drilling" side="1" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="5" type="drilling" side="1" x="1991" y="520" xo="1991" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="6" type="drilling" side="1" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="7" type="drilling" side="1" x="618" y="57" xo="618" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="8" type="drilling" side="1" x="618" y="520" xo="618" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="9" type="drilling" side="1" x="1068" y="57" xo="1068" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="10" type="drilling" side="1" x="1068" y="520" xo="1068" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="11" type="drilling" side="1" x="1518" y="57" xo="1518" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="12" type="drilling" side="1" x="1518" y="520" xo="1518" yo="520" xl="0" yl="0" d="8" depth="11" />
+				</operations>
+			</detail>
+			<detail id="2" material="1" barcode="" amount="1" widthFull="2000" heightFull="557" multiplicity="1" grain="1" description="Side" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="1" x="1991" y="37" xo="1991" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="2" type="drilling" side="1" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="3" type="drilling" side="1" x="1991" y="278.5" xo="1991" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="4" type="drilling" side="1" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="5" type="drilling" side="1" x="1991" y="520" xo="1991" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="6" type="drilling" side="1" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="7" type="drilling" side="1" x="1568" y="57" xo="1568" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="8" type="drilling" side="1" x="1568" y="520" xo="1568" yo="520" xl="0" yl="0" d="8" depth="11" />
+				</operations>
+			</detail>
+			<detail id="3" material="1" barcode="" amount="1" widthFull="964" heightFull="557" multiplicity="1" grain="0" description="Top" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="2" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="2" type="drilling" side="1" x="34" y="37" xo="34" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="3" type="drilling" side="4" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="4" type="drilling" side="1" x="930" y="37" xo="930" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="5" type="drilling" side="1" x="411" y="37" xo="411" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="6" type="drilling" side="2" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="7" type="drilling" side="1" x="34" y="278.5" xo="34" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="8" type="drilling" side="4" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="9" type="drilling" side="1" x="930" y="278.5" xo="930" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="10" type="drilling" side="1" x="411" y="278.5" xo="411" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="11" type="drilling" side="2" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="12" type="drilling" side="1" x="34" y="520" xo="34" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="13" type="drilling" side="4" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="14" type="drilling" side="1" x="930" y="520" xo="930" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="15" type="drilling" side="1" x="411" y="520" xo="411" yo="520" xl="0" yl="0" d="8" depth="11" />
+				</operations>
+			</detail>
+			<detail id="4" material="1" barcode="" amount="1" widthFull="964" heightFull="557" multiplicity="1" grain="0" description="Bottom" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="2" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="2" type="drilling" side="1" x="34" y="37" xo="34" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="3" type="drilling" side="4" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="4" type="drilling" side="1" x="930" y="37" xo="930" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="5" type="drilling" side="1" x="411" y="37" xo="411" yo="37" xl="0" yl="0" d="8" depth="11" />
+					<operation id="6" type="drilling" side="2" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="7" type="drilling" side="1" x="34" y="278.5" xo="34" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="8" type="drilling" side="4" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="9" type="drilling" side="1" x="930" y="278.5" xo="930" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="10" type="drilling" side="1" x="411" y="278.5" xo="411" yo="278.5" xl="0" yl="0" d="8" depth="11" />
+					<operation id="11" type="drilling" side="2" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="12" type="drilling" side="1" x="34" y="520" xo="34" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="13" type="drilling" side="4" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="14" type="drilling" side="1" x="930" y="520" xo="930" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="15" type="drilling" side="1" x="411" y="520" xo="411" yo="520" xl="0" yl="0" d="8" depth="11" />
+				</operations>
+			</detail>
+			<detail id="5" material="1" barcode="" amount="1" widthFull="1964" heightFull="557" multiplicity="1" grain="1" description="Divider" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="4" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="2" type="drilling" side="1" x="1930" y="37" xo="1930" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="3" type="drilling" side="2" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="4" type="drilling" side="1" x="34" y="37" xo="34" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="5" type="drilling" side="4" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="6" type="drilling" side="1" x="1930" y="278.5" xo="1930" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="7" type="drilling" side="2" x="9" y="278.5" xo="9" yo="278.5" xl="0" yl="0" d="8" depth="34" />
+					<operation id="8" type="drilling" side="1" x="34" y="278.5" xo="34" yo="278.5" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="9" type="drilling" side="4" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="10" type="drilling" side="1" x="1930" y="520" xo="1930" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="11" type="drilling" side="2" x="9" y="520" xo="9" yo="520" xl="0" yl="0" d="8" depth="34" />
+					<operation id="12" type="drilling" side="1" x="34" y="520" xo="34" yo="520" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="13" type="drilling" side="1" x="600" y="57" xo="600" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="14" type="drilling" side="1" x="600" y="520" xo="600" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="15" type="drilling" side="1" x="1050" y="57" xo="1050" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="16" type="drilling" side="1" x="1050" y="520" xo="1050" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="17" type="drilling" side="1" x="1500" y="57" xo="1500" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="18" type="drilling" side="1" x="1500" y="520" xo="1500" yo="520" xl="0" yl="0" d="8" depth="11" />
+					<operation id="19" type="drilling" side="6" x="1550" y="57" xo="1550" yo="57" xl="0" yl="0" d="8" depth="11" />
+					<operation id="20" type="drilling" side="6" x="1550" y="520" xo="1550" yo="520" xl="0" yl="0" d="8" depth="11" />
+				</operations>
+			</detail>
+			<detail id="6" material="1" barcode="" amount="3" widthFull="402" heightFull="537" multiplicity="1" grain="0" description="Shelf" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="2" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="2" type="drilling" side="1" x="34" y="37" xo="34" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="3" type="drilling" side="4" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="4" type="drilling" side="1" x="368" y="37" xo="368" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="5" type="drilling" side="2" x="9" y="500" xo="9" yo="500" xl="0" yl="0" d="8" depth="34" />
+					<operation id="6" type="drilling" side="1" x="34" y="500" xo="34" yo="500" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="7" type="drilling" side="4" x="9" y="500" xo="9" yo="500" xl="0" yl="0" d="8" depth="34" />
+					<operation id="8" type="drilling" side="1" x="368" y="500" xo="368" yo="500" xl="0" yl="0" d="15" depth="13.5" />
+				</operations>
+			</detail>
+			<detail id="7" material="1" barcode="" amount="1" widthFull="544" heightFull="537" multiplicity="1" grain="0" description="Shelf" marker="0" decoratedSide="front">
+				<edges>
+					<left type="" param="" drop="0" />
+					<top type="kromka" param="2" drop="0" />
+					<right type="" param="" drop="0" />
+					<bottom type="" param="" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="2" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="2" type="drilling" side="1" x="34" y="37" xo="34" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="3" type="drilling" side="4" x="9" y="37" xo="9" yo="37" xl="0" yl="0" d="8" depth="34" />
+					<operation id="4" type="drilling" side="1" x="510" y="37" xo="510" yo="37" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="5" type="drilling" side="2" x="9" y="500" xo="9" yo="500" xl="0" yl="0" d="8" depth="34" />
+					<operation id="6" type="drilling" side="1" x="34" y="500" xo="34" yo="500" xl="0" yl="0" d="15" depth="13.5" />
+					<operation id="7" type="drilling" side="4" x="9" y="500" xo="9" yo="500" xl="0" yl="0" d="8" depth="34" />
+					<operation id="8" type="drilling" side="1" x="510" y="500" xo="510" yo="500" xl="0" yl="0" d="15" depth="13.5" />
+				</operations>
+			</detail>
+			<detail id="8" material="1" barcode="" amount="1" widthFull="1994" heightFull="423" multiplicity="1" grain="1" detKind="door" description="Door" marker="0" decoratedSide="front">
+				<edges>
+					<left type="kromka" param="3" drop="0" />
+					<top type="kromka" param="3" drop="0" />
+					<right type="kromka" param="3" drop="0" />
+					<bottom type="kromka" param="3" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="6" x="100" y="22.5" xo="100" yo="22.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="2" type="drilling" side="6" x="698" y="22.5" xo="698" yo="22.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="3" type="drilling" side="6" x="1296" y="22.5" xo="1296" yo="22.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="4" type="drilling" side="6" x="1894" y="22.5" xo="1894" yo="22.5" xl="0" yl="0" d="35" depth="12.5" />
+				</operations>
+			</detail>
+			<detail id="9" material="1" barcode="" amount="1" widthFull="1994" heightFull="565" multiplicity="1" grain="1" detKind="door" description="Door" marker="0" decoratedSide="front">
+				<edges>
+					<left type="kromka" param="3" drop="0" />
+					<top type="kromka" param="3" drop="0" />
+					<right type="kromka" param="3" drop="0" />
+					<bottom type="kromka" param="3" drop="0" />
+				</edges>
+				<operations>
+					<operation id="1" type="drilling" side="6" x="100" y="542.5" xo="100" yo="542.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="2" type="drilling" side="6" x="698" y="542.5" xo="698" yo="542.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="3" type="drilling" side="6" x="1296" y="542.5" xo="1296" yo="542.5" xl="0" yl="0" d="35" depth="12.5" />
+					<operation id="4" type="drilling" side="6" x="1894" y="542.5" xo="1894" yo="542.5" xl="0" yl="0" d="35" depth="12.5" />
+				</operations>
+			</detail>
+		</details>
+	</viyar>
+</project>

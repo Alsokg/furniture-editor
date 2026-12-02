@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project currency="грн" version="1">
+	<!-- Изделие "Шкаф" 3шт -->
+	<good id="1" typeId="product" count="3" name="Шкаф">
+		<!-- Детали -->
+		<part id="2" l="720" w="300" count="2" txt="true" name="Боковины" elt="@operation#3" ell="@operation#3" />
+		<part id="3" l="564" w="300" count="2" txt="false" name="Верх/дно" elt="@operation#3" elb="@operation#2" />
+		<part id="4" l="560" w="280" count="2" txt="false" name="Полка" elt="@operation#3" />
+	</good>
+	<!-- Изделие "Тумба" 5шт-->
+	<good id="8" typeId="product" count="5" name="Тумба">
+		<!-- Детали -->
+		<part id="5" l="702" w="500" count="2" txt="true" name="Боковины" elt="@operation#3" ell="@operation#2" />
+		<part id="6" l="564" w="500" count="1" txt="false" name="Дно" elt="@operation#3" ell="@operation#2"  />
+		<part id="7" l="560" w="480" count="1" txt="false" name="Полка" elt="@operation#3" />
+		<part id="10" l="564" w="100" count="2" txt="false" name="Планки" elt="@operation#3" elb="@operation#2" />
+	</good>
+	<!-- Инструмент для раскроя-->	
+	<good id="2" typeId="tool.cutting" />
+	<!-- Материал для раскроя-->	
+	<good id="3" typeId="sheet" name="ЛДСП Акация Лэйклэнд светлая"  code="EG.H1277.ST9.18" unit="м2">
+		<part id="1" l="2800" w="2070" count="10000" usedCount="2" />
+		<!-- <part id="11" l="460" w="2070" count="1" waste="true" business="false" sheetId="1" /> -->		
+	</good>
+	<!-- Операция "Листовой раскрой"-->	
+	<operation id="1" typeId="CS" tool1="2" cSizeMode="0">
+		<part id="2" />
+		<part id="3" />
+		<part id="4" />
+		<part id="5" />
+		<part id="6" />
+		<part id="7" />
+		<part id="10" />
+		<part id="1" />
+		<!--<part id="11" /> -->		
+		<material id="3" /> 
+	</operation>
+	<!-- Инструмент для кромкования-->	
+	<good id="4" typeId="tool.edgeline" />
+	<!-- Материал для кромкования-->	
+	<good id="5" typeId="band" name="ПВХ 22x1" code="E221" unit="м"	cost="2" t="1" w="22" />
+	<!-- Операция "Листовой раскрой"-->
+	<operation id="2" typeId="EL" tool1="4">
+		<part id="2" />
+		<part id="3" />
+		<part id="5" />
+		<part id="6" />
+		<part id="10" />
+		<material id="5" />
+	</operation>
+	<!-- Инструмент для кромкования-->	
+	<good id="6" typeId="tool.edgeline" />
+	<!-- Материал для кромкования-->	
+	<good id="7" typeId="band" name="ПВХ 22x2" code="E222" unit="м"	cost="3" t="1" w="22" />
+	<!-- Операция "Кромка"-->
+	<operation id="3" typeId="EL" tool1="6">
+		<part id="4" />
+		<part id="2" />
+		<part id="3" />
+		<part id="5" />
+		<part id="6" />
+		<part id="7" />
+		<part id="10" />
+		<material id="7" />
+	</operation>
+</project>

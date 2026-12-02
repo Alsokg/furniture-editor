@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project currency="грн" version="1">
+	<good id="100" typeId="product" count="1" name="Тумба 600x720x500">
+		<part id="1" l="720" w="497" count="2" txt="true" name="Бічна" elt="@operation#202" />
+		<part id="2" l="564" w="497" count="1" txt="false" name="Верх" elt="@operation#202" />
+		<part id="3" l="564" w="497" count="1" txt="false" name="Дно" elt="@operation#202" />
+		<part id="4" l="564" w="477" count="1" txt="false" name="Полиця" elt="@operation#202" />
+		<part id="5" l="716" w="596" count="1" txt="true" name="Фасад" elt="@operation#203" elb="@operation#203" ell="@operation#203" elr="@operation#203" />
+	</good>
+	<good id="101" typeId="tool.cutting" />
+	<good id="102" typeId="sheet" name="ЛДСП 18мм" unit="м2">
+		<part id="7" l="2800" w="2070" count="1000" />
+	</good>
+	<operation id="200" typeId="CS" tool1="101" cSizeMode="0">
+		<part id="1" />
+		<part id="2" />
+		<part id="3" />
+		<part id="4" />
+		<part id="5" />
+		<part id="7" />
+		<material id="102" />
+	</operation>
+	<good id="104" typeId="tool.edgeline" />
+	<good id="105" typeId="band" name="ПВХ 22х0.8" unit="м" t="0.8" w="22" />
+	<operation id="202" typeId="EL" tool1="104">
+		<part id="1" />
+		<part id="2" />
+		<part id="3" />
+		<part id="4" />
+		<material id="105" />
+	</operation>
+	<good id="106" typeId="tool.edgeline" />
+	<good id="107" typeId="band" name="ПВХ 22х2" unit="м" t="2" w="22" />
+	<operation id="203" typeId="EL" tool1="106">
+		<part id="5" />
+		<material id="107" />
+	</operation>
+</project>
