@@ -14,6 +14,12 @@ description: >
 
 # Furniture drilling — complete reference
 
+> **Note (2026-12-02):** the generator code this file describes (`src/model/`,
+> `src/export/`) was deleted; the project now works only through `rules/` and
+> `src/toolsV2/` (call `node src/toolsV2/cli.ts`). Use this file as background
+> knowledge when writing new rule files; the old code is in git history at
+> commit `0d9c47a`.
+
 Everything needed to place mechanically-correct joinery holes and emit them so
 ViyarPro accepts them. Two hard requirements for every hole: **mechanically
 right** (connector, count, position) and **importable** (diameter legal for its

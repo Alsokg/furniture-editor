@@ -1,75 +1,57 @@
 # Furniture Editor
 
-Parametric web editor for one-section cabinet furniture, aimed at producing
-cutting lists / exports compatible with [ViyarPro](https://docs.viyar.pro/uk/start/import).
+Rule-driven, deterministic tools for designing cabinet furniture — panels,
+joinery and drilling — aimed at producing manufacturing data compatible with
+[ViyarPro](https://docs.viyar.pro/uk/start/import).
 
-**Stack:** Vite + React + TypeScript, three.js via react-three-fiber + drei, zustand.
+Every answer comes from a tool call over explicit rule files: the tools either
+return exact panels and holes, or a coded error naming what is missing. Nothing
+is guessed.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `rules/` | The knowledge: one Markdown file per rule — values in a YAML header, reasoning in the body, worked examples that run as tests. Format: [rules/README.md](rules/README.md) |
+| `src/toolsV2/` | The engine and CLI over those rules (TypeScript, run directly by Node 24 — no build step) |
+| `samples/v2/` | Inputs for the `build` tool |
+| `docs/` | Reference: ViyarPro `.project` format, viyar.ua catalog API, notes from the deleted exporters |
+| `drill-skill/`, `.claude/skills/` | Background knowledge on connectors and drilling, used when writing new rules |
 
 ## Commands
 
 ```bash
-npm run dev      # dev server
-npm run test     # unit tests for the panel math (vitest)
-npm run build    # typecheck + production build
+npm run check                              # typecheck + tests + every rule example
+npm run v2 -- rules list                   # what rules exist
+npm run v2 -- rules explain joint.side-top # one rule's values and reasoning
+node src/toolsV2/cli.ts connect '<json>'   # one joint, e.g. side + bottom, 497 long
+node src/toolsV2/cli.ts build --file samples/v2/box-600x720x500.json   # a whole box
 ```
 
-## Architecture
+Output is always JSON: `{"ok": true, ...}` or `{"ok": false, "error": {"code", "message", ...}}`.
 
-Everything derives from one pure function:
+## Conventions
 
-```
-CabinetParams ──→ buildPanels() ──→ Panel[]
-                                      ├─→ 3D viewport (src/components/Viewport.tsx)
-                                      ├─→ cutting list (src/components/PartsList.tsx)
-                                      └─→ exporters   (src/export/exporters.ts)
-```
+- All dimensions are **millimetres**.
+- Joints are described in joint-local coordinates (`u` along the joint, `v`
+  across it); only `src/toolsV2/flat.ts` maps them onto each panel's ViyarPro
+  flat frame (side 1/6 = faces, 2–5 = edges). The inner-face → side 1 mapping
+  for carcass panels is not yet verified against a real ViyarPro import.
+- The connector for each carcass joint is chosen per joint from stated
+  conditions (is the outer face visible / reachable, re-assembly, caps
+  acceptable) — see `rules/select/carcass-connector.md`.
 
-- All dimensions are **millimeters**; the scene renders 1 unit = 1 mm.
-- Coordinates: X = width, Y = height (up), Z = depth; origin at the center of
-  the cabinet footprint on the floor, front toward +Z.
-- Construction conventions (MVP): sides run full height; top/bottom captured
-  between sides; back overlaid on the rear (full W×H); door is a full overlay
-  minus a per-side gap.
-- The door's open angle is view state only — `Panel[]` always describes the
-  closed (manufacturing) state.
+## Covered so far
 
-## Export formats
+- Joints: side ↔ bottom, side ↔ top (minifix or confirmat), side ↔ door (Ø35 hinge cups).
+- Construction: `construction.box-overlay` — one-section box, overlay back, one overlay door.
+- Checks: ViyarPro allowed hole diameters; at least 3 mm left under blind face holes.
 
-Exporters are pluggable (`src/export/exporters.ts`). Current:
+Not yet: dividers, shelves, hinge mounting plates, dowels, hole-clash checks,
+export to ViyarPro (`docs/legacy-exporters.md` keeps what the old exporters knew).
 
-- **ViyarPro `.project`** (`src/export/viyarProject/`) — the one-shot encrypted
-  format, reverse-engineered from the Bazis2Viyar converter (see
-  `docs/viyarpro-project-format.md`). `windows-1251` XML
-  (`project → viyar version=27 → materials/details`), SJCL-AES-CCM encrypted.
-  **The sheet `article` MUST be a real ViyarPro catalog code** (e.g. `202847`)
-  or the importer drops the details and mis-files the project — set it in the
-  sidebar. ViyarPro allows one sheet material per file, so this exports as a
-  **board file** (18 mm carcass/shelf/door, with generated drilling) + a
-  **back file** (3 mm ХДФ). Drilling (`drilling.ts`): confirmats, shelf pins,
-  Ø35 hinge cups, emitted as `<operation type="drilling">`.
-- **ViyarPro CSV** (`src/export/viyarCsv.ts`) — fallback. ViyarPro's parts import,
-  «Формат форми замовлення послуг ВиЯр», officially documented with an example
-  at https://vp.viyar.ua/service/doc/?cid=dsp&s=details-import. Columns:
-  `Довжина,Ширина,К-сть,В,Н,Л,П,Текстура,Назва,Кратність`. Sizes are saw sizes
-  (finished minus band thickness per edge); edge index 1 = 0.5 mm, 2 = 2 mm;
-  one sheet material per file → two buttons (board 18 мм / back ХДФ).
-  Import in ViyarPro: Обробка ДСП/ДВП/МДФ → Деталі → «Імпорт з текстового
-  файлу», selecting the matching material first.
-- **GibLab `.project` XML** (`src/export/giblab.ts`) — built against the
-  official spec (https://giblab.com/help/format_ru.html, `Example1.project`).
-  Status: ViyarPro's online GibLab converter returned HTTP 500 even for
-  GibLab's own official example (2026-08), so this path is parked; the XML
-  itself conforms to the published old-format spec.
-- JSON (full model).
+## History
 
-Useful references: Elecran's official “Экспорт данных из 3D-Constructor в
-ViyarPro” PDF (elecran.com.ua/ftp/DOC/) documents ViyarPro's native `.project`
-XML (`<material type="band" article=…>`, one sheet material per file, the
-fixed «Кромка Матеріал Замовника» band catalog) — the target if we ever
-generate `.project` directly.
-
-## Roadmap
-
-MVP (this): one-section box + door + shelves, live 3D, cutting list, export stub.
-Later: multi-section, drawers, edge-banding visualization, drilling/hardware,
-DXF exporter, save/load.
+The project started as a React + three.js editor. It was deleted on 2026-12-02
+in favour of the rules + tools approach; the code is in git history at commit
+`0d9c47a`.

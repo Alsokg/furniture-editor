@@ -1,0 +1,10 @@
+{
+  "construction": "construction.box-overlay",
+  "width": 600, "height": 720, "depth": 500,
+  "t": 18, "t_back": 3, "door_gap": 3,
+  "faces": {
+    "left":  { "outer_face_visible": true, "outer_face_reachable": true },
+    "right": { "outer_face_visible": true, "outer_face_reachable": true }
+  },
+  "conditions": { "reassembly": false, "caps_ok": false }
+}

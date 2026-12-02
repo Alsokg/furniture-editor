@@ -67,6 +67,8 @@ project (@currency @version=1 @costOperation @costMaterial @cost @date @orderDat
 
 ## Generating it from furniture-editor
 
+> The exporter that did this was deleted (2026-12-02, see [legacy-exporters.md](legacy-exporters.md)); the steps below are kept for when toolsV2 gets an export step.
+
 1. Build the `project→viyar→{materials,details}` object with the attribute
    names above.
 2. Serialize with an ObjTree-style writer: `-attr` → attribute, nested object

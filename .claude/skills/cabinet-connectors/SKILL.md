@@ -1,9 +1,10 @@
 ---
 name: cabinet-connectors
 description: >
-  Furniture carcass connector selection and hole-placement rules for the
-  furniture-editor drilling generator. Use when implementing or extending
-  joinery/drilling export (src/export/viyarProject/drilling.ts), or when
+  Background knowledge on furniture carcass connectors and hole placement, for
+  writing joinery rule files in rules/ (the tools in src/toolsV2 compute the
+  answers — call them first). Use when adding or changing connector, joint or
+  placement rules, or when
   deciding which fastener a cabinet joint needs: which connector (confirmat,
   minifix/eccentric cam, dowel, shelf pin, hinge cup) fits a given joint type
   and detail orientation, how many connection points to place for a joint of a
@@ -13,6 +14,12 @@ description: >
 ---
 
 # Cabinet connectors — selection & placement
+
+> **Note (2026-12-02):** the generator code this file describes (`src/model/`,
+> `src/export/`) was deleted; the project now works only through `rules/` and
+> `src/toolsV2/` (call `node src/toolsV2/cli.ts`). Use this file as background
+> knowledge when writing new rule files; the old code is in git history at
+> commit `0d9c47a`.
 
 This is the domain playbook the drilling generator follows. Every hole it emits
 must be both **mechanically correct** (right connector, right count, right
