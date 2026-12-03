@@ -4,6 +4,8 @@
   "t": 18, "t_back": 3, "door_gap": 3,
   "left_inner": 573,
   "upper_zone": 450,
+  "plinth": 0,
+  "l4_shift": 0,
   "faces": {
     "left":   { "outer_face_visible": true,  "outer_face_reachable": true },
     "right":  { "outer_face_visible": true,  "outer_face_reachable": true },

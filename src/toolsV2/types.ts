@@ -102,9 +102,15 @@ export type ConstraintRule = RuleBase &
   (
     | { kind: 'constraint'; check: 'allowed_diameters'; allowed: Record<HoleClass, number[]> }
     | { kind: 'constraint'; check: 'min_wall'; min_wall: number }
+    /** Pairwise, checked by `build` across all holes of a face: edge-to-edge gap ≥ min_spacing. */
+    | { kind: 'constraint'; check: 'min_spacing'; min_spacing: number; exempt_d: number[] }
   );
 
 export type HoleClass = 'face_blind' | 'face_through' | 'end';
+
+export type Grain = 'vertical' | 'horizontal' | 'any';
+
+export type Face = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 
 export interface PanelSpec {
   id: string;
@@ -113,10 +119,23 @@ export interface PanelSpec {
   w: Expr;
   h: Expr;
   t: Expr;
-  grain: 'vertical' | 'any';
+  /**
+   * Texture direction: `vertical` = along `h` (sides, doors), `horizontal` = along
+   * `w` (a plinth board), `any` = free, the panel may be turned to save board.
+   */
+  grain: Grain;
   edging: ('front' | 'back' | 'left' | 'right')[];
   /** Where the panel sits in the assembly — for drawings only, never for drilling. */
   place?: PanelPlace<Expr>;
+  /** Optional panel: built only when this evaluates > 0 (e.g. `plinth`); its joints are skipped otherwise. */
+  when?: Expr;
+  /**
+   * Which way the panel's side 1 (its inner face, where flat.ts puts face holes)
+   * faces in the assembly: +x right, -x left, +y up, -y down, +z back, -z front.
+   * With `place`, build uses it to keep every panel's flat frame a normal
+   * drawing of side 1 (see orientPanel in construction.ts).
+   */
+  face1?: Face;
 }
 
 /**
@@ -149,12 +168,30 @@ export interface JointSpec {
   a_face?: 'inner' | 'outer';
 }
 
+/**
+ * Hardware on a single panel, not a joint between two (e.g. leg sleeves in a
+ * panel's lower edge): a connector whose holes are all `b.end`, placed at each
+ * `at` position along one edge of the panel's ViyarPro flat frame.
+ */
+export interface FittingSpec {
+  panel: string;
+  /** Connector name (`leg` → rule `connector.leg`). */
+  connector: string;
+  /** Flat-frame edge: 2 = left (x = 0), 4 = right, 5 = bottom (y = 0), 3 = top. */
+  side: 2 | 3 | 4 | 5;
+  /** Positions along that edge, mm. */
+  at: Expr[];
+  /** Optional: placed only when this evaluates > 0 (e.g. `plinth` — legs only on a plinth). */
+  when?: Expr;
+}
+
 export interface ConstructionRule extends RuleBase {
   kind: 'construction';
   /** Numeric inputs the expressions may use. */
   inputs: string[];
   panels: PanelSpec[];
   joints: JointSpec[];
+  fittings: FittingSpec[];
 }
 
 export type Rule = JointRule | ConnectorRule | PlacementRule | SelectRule | ConstraintRule | ConstructionRule;

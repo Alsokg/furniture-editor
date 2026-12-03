@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
 import type { BuiltPanel, BuildResult } from './construction.ts';
+import { scene3d } from './model3d.ts';
 import type { Drill } from './types.ts';
 
 /**
- * Renders a build result as one self-contained HTML page: a front view of the
- * assembly (from each panel's `place`), a flat drawing of every panel with its
- * holes, and the cut list. Drawing only — every number comes from `build`.
+ * Renders a build result as one self-contained HTML page: a front view and an
+ * interactive 3D view of the assembly (from each panel's `place`; view3d.js,
+ * no libraries, works offline), a flat drawing of every panel with its holes,
+ * the cut list, hardware and joints. Drawing only — every number comes from `build`.
  *
  * Panel flat frames follow flat.ts: vertical-grain panels (sides, dividers,
  * doors) have x along their height `h`; the others have x along their width `w`.
@@ -29,7 +32,7 @@ export function renderHtml(result: BuildResult): string {
   <div class="inputs">${inputs}</div>
 </header>
 <main>
-${placed.length ? frontView(placed) : '<p class="muted">This construction gives no panel positions, so there is no front view.</p>'}
+${placed.length ? frontView(placed) + view3dSection(result) : '<p class="muted">This construction gives no panel positions, so there is no front or 3D view.</p>'}
 <section>
   <h2>Panels and holes</h2>
   <p class="legend">
@@ -59,9 +62,38 @@ ${placed.length ? frontView(placed) : '<p class="muted">This construction gives 
 </section>
 </main>
 <script>${SCRIPT}</script>
+${placed.length ? `<script>window.SCENE3D = ${jsonForScript(scene3d(result))};</script>
+<script>${VIEW3D}</script>` : ''}
 </body>
 </html>
 `;
+}
+
+// ─── 3D view ────────────────────────────────────────────────────────────────
+
+/** The WebGL viewer (plain browser JS), read once and embedded into every page. */
+const VIEW3D = readFileSync(new URL('./view3d.js', import.meta.url), 'utf8');
+
+function view3dSection(result: BuildResult): string {
+  const s = scene3d(result);
+  const hasDoors = s.boxes.some((b) => b.role === 'door');
+  const hasBack = s.boxes.some((b) => b.role === 'back');
+  return `<section>
+  <h2>3D view</h2>
+  <div class="toolbar">
+    ${hasDoors ? '<span>Doors</span><button data-doors="closed" class="on">closed</button><button data-doors="open">open</button><button data-doors="hidden">hidden</button>' : ''}
+    ${hasBack ? '<button data-back class="on">back panel</button>' : ''}
+    <span>View</span><button data-view="iso">3/4</button><button data-view="front">front</button><button data-view="back">back</button>
+  </div>
+  <canvas id="v3d"></canvas>
+  <p class="muted">Drag to rotate · right-drag or shift-drag to pan · wheel to zoom · double-click to reset.${s.markers.length ? ' Dark blocks are fittings (e.g. legs).' : ''}${s.unplaced.length ? ` Not drawn (no position): ${s.unplaced.map(esc).join(', ')}.` : ''}</p>
+</section>`;
+}
+
+/** JSON that is safe inside a <script> element. */
+function jsonForScript(v: unknown): string {
+  // Every "<" becomes the JSON escape u003c (with a leading backslash), so "</script>" cannot end the element.
+  return JSON.stringify(v).split('<').join(String.fromCharCode(92) + 'u003c');
 }
 
 // ─── front view ─────────────────────────────────────────────────────────────
@@ -295,5 +327,12 @@ th { color:var(--muted); font-weight:600; }
 td.num { text-align:right; font-variant-numeric:tabular-nums; }
 table.holes td { padding:2px 6px; font-variant-numeric:tabular-nums; }
 .muted { color:var(--muted); }
+#v3d { width:100%; height:min(72vh, 680px); display:block; border:1px solid var(--line); border-radius:6px; background:#f6f8fa; touch-action:none; cursor:grab; }
+#v3d:active { cursor:grabbing; }
+.toolbar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:10px; }
+.toolbar span { color:var(--muted); margin:0 2px 0 8px; }
+.toolbar span:first-child { margin-left:0; }
+.toolbar button { font:inherit; padding:4px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+.toolbar button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
 .warn { color:#b35900; font-weight:600; }
 `;

@@ -19,8 +19,10 @@ import type { Drill } from './types.ts';
  * Panel → detail: widthFull runs along the flat frame's x (a vertical-grain
  * panel's height, otherwise its width), heightFull along y. Edge banding maps
  * onto that frame: front → bottom (y = 0, where the joints' `u` starts), back →
- * top, left → left (x = 0), right → right. UNVERIFIED against a real import —
- * the deleted exporter put the front band on the top edge instead.
+ * top, left → left (x = 0), right → right. Each panel's frame is a normal
+ * drawing of side 1 (build's orientPanel). Side-6 hole coordinates are written
+ * in the same frame as side 1 (seen through the board). Both, and the band on
+ * the y = 0 edge, were confirmed by a test import (2026-12-03).
  */
 
 /** An edge band material: its catalog code and size (height = band width, thickness). */
@@ -161,13 +163,12 @@ export function exportViyarProject(
       `Sizes that are not whole millimetres: ${fractional.join('; ')}. Every file the earlier exporter got imported used whole millimetres — check these in the import, or pick inputs that give whole sizes.`,
     );
   }
-  notes.add('Face side 1/6 and the edge-band edge are not yet confirmed against a real ViyarPro import — check the first import visually.');
   return { files, notes: [...notes] };
 }
 
 // ─── details ────────────────────────────────────────────────────────────────
 
-/** Finished size in the flat frame: x along a vertical-grain panel's height. */
+/** Finished size in the flat frame: x along a vertical-grain panel's height, otherwise along its width (so x follows a horizontal grain too). */
 function fullSize(p: BuiltPanel): { wf: number; hf: number } {
   const vertical = p.grain === 'vertical';
   return { wf: round1(vertical ? p.cut.h : p.cut.w), hf: round1(vertical ? p.cut.w : p.cut.h) };
@@ -186,7 +187,8 @@ function detail(id: number, p: BuiltPanel, ids: string[], bandId: (p: BuiltPanel
     '-widthFull': wf,
     '-heightFull': hf,
     '-multiplicity': 1,
-    '-grain': p.grain === 'vertical' ? 1 : 0,
+    // 1 = texture locked along widthFull (the flat x); fullSize() already puts x along the grain.
+    '-grain': p.grain === 'any' ? 0 : 1,
     ...(p.role === 'door' ? { '-detKind': 'door' } : {}),
     '-description': ids.length === 1 ? ids[0] : `${p.name} (${ids.join(', ')})`,
     '-marker': '0',

@@ -231,7 +231,14 @@ Joints in a multi-section carcass:
 - **Short-door hinges:** collapse to one centred cup when two Ø35 would overlap.
 - **Through depth:** exporter writes `t+5` for through holes.
 
-## 10. Face-convention caveats — verify against a real import
+## 10. Face conventions — confirmed by a test import (2026-12-03)
+
+Settled for toolsV2: ViyarPro's part view is a drawing of side 1 (origin
+lower-left); side-6 holes use the same x/y seen through the board; edge 2 is
+x = 0. Every panel's data must therefore be a right-handed drawing of side 1 —
+toolsV2 mirrors opposite-handed panels via `face1` (see
+docs/viyarpro-project-format.md). The notes below are from the deleted generator.
+
 
 Positions are deterministic; **which face** a blind hole lands on is a ViyarPro
 convention not derivable arithmetically:

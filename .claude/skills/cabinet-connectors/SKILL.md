@@ -203,9 +203,11 @@ Plus **shelf pins** (Ø5, both divider faces), **hinge cups** (Ø35, scaled by
 door height). Counts scale by depth per §5; blind depths clamped (§6);
 short-door hinge overlap guarded.
 
-**Caveat:** confirm the blind-hole face `side` (1 vs 6 — the cam/bolt/pin
-faces) and the hinge edge against a real ViyarPro import — positions are
-deterministic, but which *face* a hole lands on needs a one-time visual check.
+**Face conventions (confirmed 2026-12-03 by a test import):** ViyarPro's part
+view is a drawing of side 1, side-6 holes use the same x/y seen through the
+board, edge 2 is x = 0. A panel's data must be a right-handed drawing of side 1;
+toolsV2 mirrors opposite-handed panels (right side, divider facing left, bottom)
+using each panel's `face1`.
 
 ## Sources
 

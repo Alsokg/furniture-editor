@@ -24,6 +24,8 @@ Notes per kind:
   `- { name, code, per_point }`. `code` is the viyar.ua / ViyarPro catalog code;
   leave it out until a product is chosen (the item is then listed but kept out of
   the ViyarPro hardware CSV). `build` sums hardware over every joint.
+- A `connector` with `holes: []` is allowed when it lists `hardware` — parts that
+  are fixed without drilling (back panel screws, a wall bracket).
 - A `joint` with a single connector (e.g. `joint.side-door` → `hinge-cup`) needs no `select`.
 - A `placement` counts points either by spacing (`max_step` + `min_count`) or by a
   length table (`counts: [{up_to, count}, …, {count}]`), never both.
@@ -34,6 +36,28 @@ Notes per kind:
   side/divider), `a_face: outer` (face holes go on `a`'s side 6 — a divider's
   right face) and, when the joint chooses its connector, `outer_face` — which
   entry of the input's `faces` holds that face's conditions.
+- Give every construction panel a `place` (`{ x, y, z, plane }`, see `PanelPlace` in
+  `src/toolsV2/types.ts`): the front view and the 3D view in `cli.ts view` are drawn from it.
+  Doors swing open in 3D on the side their hinge joint names.
+- Give every drilled construction panel a `face1`: the direction its side 1
+  (inner face) faces — `+x` right, `-x` left, `+y` up, `-y` down, `+z` back,
+  `-z` front (a right side `-x`, a bottom `+y`, a door `-z`). ViyarPro reads holes
+  as a drawing of side 1; flat.ts measures every panel of a kind the same way,
+  which is the mirror image for opposite-handed panels, so `build` measures
+  those panels' x from the other end (edges 2 ↔ 4; the front band edge stays) and
+  marks them `mirrored`. Without `face1` the build notes the panel as unchecked.
+- A construction panel's `grain` is `vertical` (texture along `h`: sides, doors),
+  `horizontal` (along `w`: a plinth board) or `any` (free to turn when cutting).
+- A construction panel may have `when: <expr>`: it is built only when that is
+  > 0 (e.g. `when: plinth`), and joints to a panel left out are skipped.
+  Expressions may use `floor(…)` (e.g. whole-millimetre door sizes).
+- A construction may list `fittings` — hardware on one panel rather than a
+  joint, e.g. legs: `- { panel, connector, side, at: [positions…], when? }`.
+  `side` is the flat-frame edge (2 left / 4 right / 5 bottom / 3 top), `at` the
+  positions along it; the connector may only have `b.end` holes. Its holes are
+  checked against every constraint and its hardware is added to the list.
+- `constraint.hole-spacing` (ViyarPro: ≥ 3 mm between hole edges on one face,
+  Ø35 exempt) is pairwise, so `build` applies it across all joints and fittings.
 - `build` also checks the finished panels: face holes must not overlap on one
   face, nor meet through the board from opposite faces (`holes-clash`).
 

@@ -1,0 +1,25 @@
+{
+  "_note": "Max overall size 1120 x 2400 x 500. depth = carcass incl. back: 500 - 18 mm overlay doors = 482.",
+  "construction": "construction.wardrobe-2-section",
+  "width": 1120, "height": 2400, "depth": 482,
+  "t": 18, "t_back": 3, "door_gap": 3,
+  "left_inner": 533,
+  "upper_zone": 600,
+  "plinth": 100,
+  "l4_shift": 14.4,
+  "faces": {
+    "left":   { "outer_face_visible": true,  "outer_face_reachable": true },
+    "right":  { "outer_face_visible": true,  "outer_face_reachable": true },
+    "top":    { "outer_face_visible": false, "outer_face_reachable": true },
+    "bottom": { "outer_face_visible": false, "outer_face_reachable": true }
+  },
+  "conditions": { "reassembly": false, "caps_ok": false },
+  "articles": {
+    "18": "35178",
+    "3": "68063"
+  },
+  "bands": {
+    "carcass": { "article": "157909", "name": "D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм Maag", "height": 22, "thickness": 2 },
+    "door":    { "article": "157909", "name": "D4/63 Крайка ПВХ Дуб Сонома світлий 22х2мм Maag", "height": 22, "thickness": 2 }
+  }
+}

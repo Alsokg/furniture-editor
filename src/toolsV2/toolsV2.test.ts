@@ -10,6 +10,8 @@ import { loadRules } from './node.ts';
 import { buildRuleSet, parseRuleFile } from './rules.ts';
 import { exportViyarProject, hardwareCsv, readBands } from './viyarProject.ts';
 import { bandSize, catalogGet, catalogSearch, sheetSize, toItem } from './catalog.ts';
+import { scene3d } from './model3d.ts';
+import { renderHtml } from './view.ts';
 
 const rules = loadRules();
 
@@ -74,7 +76,7 @@ describe('connect', () => {
   });
 
   it('never guesses: unknown pairs and missing inputs are errors', () => {
-    expect(codeOf(() => connect(rules, { ...BASE, b: 'back' }))).toBe('no-joint-rule');
+    expect(codeOf(() => connect(rules, { ...BASE, b: 'window' }))).toBe('no-joint-rule');
     expect(codeOf(() => connect(rules, { ...BASE, t_a: undefined }))).toBe('missing-input');
     expect(codeOf(() => connect(rules, { ...BASE, length: -5 }))).toBe('bad-input');
     expect(codeOf(() => connect(rules, { ...BASE, conditions: { outer_face_visible: true } }))).toBe('missing-input');
@@ -127,6 +129,14 @@ describe('expressions', () => {
     expect(() => evalExpr('t_c', { t_b: 18 })).toThrow(/Unknown variable/);
     expect(() => evalExpr('process.exit()', {})).toThrow();
   });
+
+  it('floor() rounds down to whole millimetres, ignoring float noise', () => {
+    expect(evalExpr('floor(533 + 1.5 * 18 - 1.5 * 3)', {})).toBe(555);
+    expect(evalExpr('floor(w / 3) * 3', { w: 1000 })).toBe(999);
+    expect(evalExpr('floor(0.1 + 0.2 + 0.7)', {})).toBe(1);
+    expect(() => evalExpr('floor(1', {})).toThrow(/missing \)/);
+    expect(() => evalExpr('floor', {})).toThrow(/Unknown variable/);
+  });
 });
 
 describe('example matcher', () => {
@@ -145,7 +155,7 @@ describe('build — 600×720×500 box with a door', () => {
 
   it('has every panel with its holes', () => {
     expect(box.panels.map((p) => [p.id, p.drills.length])).toEqual([
-      ['side-left', 6],
+      ['side-left', 6 + 4], // + 2 hinge plates × 2 holes
       ['side-right', 6],
       ['top', 12],
       ['bottom', 12],
@@ -154,10 +164,12 @@ describe('build — 600×720×500 box with a door', () => {
     ]);
   });
 
-  it('side holes: minifix bolts 9 mm from the bottom and the top end', () => {
-    expect(panel('side-left').drills.map(key).sort()).toEqual(
-      [9, 711].flatMap((x) => [37, 248.5, 460].map((y) => `1|${x}|${y}|8|11`)).sort(),
-    );
+  it('side holes: minifix bolts 9 mm from the bottom and the top end, hinge plates on the 37 mm line', () => {
+    const bolts = [9, 711].flatMap((x) => [37, 248.5, 460].map((y) => `1|${x}|${y}|8|11`));
+    // door from 3 to 717, cups 100 and 614 up the door → plate holes 16 mm either side
+    const plates = [87, 119, 601, 633].map((x) => `1|${x}|37|5|12`);
+    expect(panel('side-left').drills.map(key).sort()).toEqual([...bolts, ...plates].sort());
+    expect(panel('side-right').drills.map(key).sort()).toEqual(bolts.sort());
   });
 
   it('bottom holes: cross-holes in both ends + cams 34 mm in from each end', () => {
@@ -216,7 +228,13 @@ describe('export — ViyarPro .project', () => {
   });
 
   it('flags sizes that are not whole millimetres', () => {
-    expect(notes.some((n) => n.includes('door-top-left 445.5×595.5'))).toBe(true);
+    // The wardrobe rounds its doors down to whole mm, so nothing to flag there…
+    expect(notes.some((n) => n.includes('not whole millimetres'))).toBe(false);
+    // …but a box with a 2.25 mm door gap gives a 595.5 × 715.5 door.
+    const boxInput = JSON.parse(readFileSync(new URL('../../samples/v2/box-600x720x500.json', import.meta.url), 'utf8'));
+    const box = build(rules, { ...boxInput, door_gap: 2.25 });
+    const boxNotes = exportViyarProject(box, { '18': '1', '3': '2' }).notes;
+    expect(boxNotes.some((n) => n.includes('door 715.5×595.5'))).toBe(true);
   });
 
   it('--only exports just the asked thicknesses and says what it left out', () => {
@@ -250,6 +268,10 @@ describe('hardware list', () => {
       ['190106', 8, 2], // confirmats: 2 divider joints × 4 points
       ['190093', 20, 10], // shelf pins: 10 shelf-wall joints × 2
       ['176223', 12, 4], // hinges: 4 + 4 + 2 + 2
+      ['190257', 63, 5], // back screws: 15 + 15 (sides 2100) + 9 + 9 (top, bottom 1164) + 15 (divider 2064)
+      ['60797', 2, 1], // wall brackets (angle)…
+      ['190064', 2, 1], // …screw into the top…
+      ['81796', 2, 1], // …and wall plug
     ]);
   });
 
@@ -264,7 +286,7 @@ describe('hardware list', () => {
     const lines = h.csv.split('\n');
     expect(lines[0]).toBe('\uFEFFКод;Кількість;Назва');
     expect(lines.slice(1, -1).map((l) => l.split(";").slice(0, 2).join(";"))).toEqual([
-      "61281;16", "57722;16", "116765;16", "190106;8", "190093;20", "176223;12",
+      "61281;16", "57722;16", "116765;16", "190106;8", "190093;20", "176223;12", "190257;63", "60797;2", "190064;2", "81796;2",
     ]);
     expect(lines.at(-1)).toBe("");
     expect(h.leftOut).toEqual([]);
@@ -333,5 +355,167 @@ describe('catalog — parsing (offline)', () => {
     await expect(catalogGet(['oak'])).rejects.toMatchObject({ code: 'bad-input' });
     await expect(catalogGet([])).rejects.toMatchObject({ code: 'missing-input' });
     await expect(catalogSearch('  ')).rejects.toMatchObject({ code: 'missing-input' });
+  });
+});
+
+describe('plinth (optional panel)', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+
+  it('plinth 0 leaves the board and its joints out, and says so', () => {
+    const r = build(rules, { ...input, plinth: 0 });
+    expect(r.panels.some((p) => p.id === 'plinth')).toBe(false);
+    expect(r.joints.some((j) => j.b === 'plinth')).toBe(false);
+    expect(r.omitted).toEqual(['plinth', 'plinth-back']);
+    expect(r.fittings?.some((f) => f.connector === 'leg')).toBe(false); // no legs without a plinth
+    expect(r.fittings?.map((f) => f.connector)).toEqual(['wall-bracket']); // the wall brackets stay
+  });
+
+  it('a plinth raises the bottom: its side bolts move up by the plinth height', () => {
+    const r = build(rules, { ...input, plinth: 100, upper_zone: 600 });
+    const side = r.panels.find((p) => p.id === 'side-left')!;
+    expect(side.drills.filter((d) => d.side === 1 && d.d === 8 && d.x < 200).map((d) => [d.x, d.y])).toEqual([
+      [109, 37], [109, 211.333], [109, 385.667], [109, 560], // bottom joint, 9 above the bottom's lower face
+      [25, 9], [75, 9], // front plinth board, 9 in front of its back face
+      [25, 588], [75, 588], // back plinth board (front face at 579), 9 behind it
+    ]);
+    expect(r.hardware.find((h) => h.code === '61281')!.qty).toBe(16 + 8); // + 4 plinth-board joints × 2 points
+  });
+
+  it('8 legs: sleeve holes Ø8×13 in the lower edges, leg + sleeve in the hardware', () => {
+    const r = build(rules, { ...input, plinth: 100, upper_zone: 600 });
+    const legHoles = (id: string) => r.panels.find((p) => p.id === id)!.drills.filter((d) => d.d === 8 && d.depth === 13).map((d) => [d.side, d.x, d.y, d.depth]);
+    expect(legHoles('side-left')).toEqual([[2, 9, 37, 13], [2, 9, 560, 13]]);
+    expect(legHoles('side-right')).toEqual([[4, 9, 37, 13], [4, 9, 560, 13]]); // mirrored panel: its lower end is edge 4
+    expect(legHoles('plinth')).toEqual([[5, 388, 9, 13], [5, 776, 9, 13]]);
+    expect(legHoles('plinth-back')).toEqual([[5, 776, 9, 13], [5, 388, 9, 13]]); // mirrored panel: x measured from the other end
+    expect(r.hardware.filter((h) => h.code === '11354' || h.code === '11353').map((h) => [h.code, h.qty])).toEqual([['11354', 8], ['11353', 8]]);
+  });
+
+  it('a shelf pin on a hinge-plate hole is caught (plinth 100, 450 top section)', () => {
+    expect(codeOf(() => build(rules, { ...input, plinth: 100 }))).toBe('holes-clash');
+  });
+
+  it('a plinth too low for two connectors is an error', () => {
+    expect(codeOf(() => build(rules, { ...input, plinth: 60 }))).toBe('joint-too-short');
+  });
+});
+
+describe('grain', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+  const result = build(rules, { ...input, plinth: 100, upper_zone: 600 });
+  const xml = exportViyarProject(result, input.articles, [18], readBands(input.bands)).files[0].xml;
+  const detailOf = (id: string) => xml.match(new RegExp(`<detail [^>]*description="${id}"[^>]*>`))![0];
+
+  it('horizontal grain: texture locked along the panel width (plinth)', () => {
+    expect(detailOf('plinth')).toMatch(/widthFull="1164" heightFull="100" multiplicity="1" grain="1"/);
+  });
+
+  it('vertical grain: locked along the height; horizontal: along the width; any: free', () => {
+    expect(detailOf('side-left')).toMatch(/widthFull="2100" heightFull="597" multiplicity="1" grain="1"/);
+    expect(detailOf('top')).toMatch(/widthFull="1164" heightFull="597" multiplicity="1" grain="1"/); // left to right
+    expect(xml).toMatch(/widthFull="571" heightFull="587" multiplicity="1" grain="1"/); // shelves, left to right
+    const back = exportViyarProject(result, input.articles, [3]).files[0].xml;
+    expect(back).toMatch(/widthFull="2100" heightFull="1200" multiplicity="1" grain="1"/); // up, like the sides
+    const free = { ...result.panels[0], id: 'free', grain: 'any' as const, drills: [], place: undefined };
+    const xmlFree = exportViyarProject({ ...result, panels: [free] }, input.articles, [18]).files[0].xml;
+    expect(xmlFree).toMatch(/widthFull="597" heightFull="2100" multiplicity="1" grain="0"/);
+  });
+
+  it('the rule loader accepts only the three grains', () => {
+    const file = (grain: string) =>
+      `---\nid: construction.x\nkind: construction\ntitle: t\ninputs: [w]\npanels:\n  - { id: p, role: side, name: P, w: w, h: w, t: 18, grain: ${grain}, edging: [] }\njoints:\n  - { a: p, b: p, length: w }\nexamples:\n  - in: {}\n    error: x\n---\n`;
+    expect(parseRuleFile('construction/x.md', file('horizontal')).kind).toBe('construction');
+    expect(() => parseRuleFile('construction/x.md', file('diagonal'))).toThrow(/vertical, horizontal or any/);
+  });
+});
+
+describe('3D view', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+  const result = build(rules, { ...input, plinth: 100, upper_zone: 600 });
+  const scene = scene3d(result);
+  const box = (id: string) => scene.boxes.find((b) => b.id === id)!;
+
+  it('turns each placed panel into a box from its place and plane', () => {
+    expect(box('side-left')).toMatchObject({ min: [0, 0, 0], size: [18, 2100, 597] }); // side: t × h × w
+    expect(box('bottom')).toMatchObject({ min: [18, 100, 0], size: [1164, 18, 597] }); // flat: w × t × h
+    expect(box('door-bottom-left')).toMatchObject({ min: [3, 103, -18], size: [595, 1395, 18] }); // front: w × h × t
+    expect(scene.unplaced).toEqual([]);
+  });
+
+  it('knows which edge each door swings on, from its hinge joint', () => {
+    expect(scene.boxes.filter((b) => b.role === 'door').map((b) => [b.id, b.hinge])).toEqual([
+      ['door-bottom-left', 'left'], ['door-bottom-right', 'right'], ['door-top-left', 'left'], ['door-top-right', 'right'],
+    ]);
+  });
+
+  it('puts fittings (legs) under the panel edges they are drilled into', () => {
+    const legs = scene.markers.filter((m) => m.connector === 'leg');
+    expect(legs).toHaveLength(8);
+    expect(legs.every((m) => m.min[1] === -22 && m.size[1] === 22)).toBe(true); // all point down from the floor line
+    expect(scene.markers.filter((m) => m.connector === 'wall-bracket').map((m) => [m.min[1], m.min[2]])).toEqual([[2083, 597], [2083, 597]]); // behind the top's back edge, centred on its thickness (2082 + 9 − 8)
+    expect(scene.markers[0]).toMatchObject({ connector: 'leg', min: [1, -22, 29], size: [16, 22, 16] }); // side-left, 37 from the front
+  });
+
+  it('the page embeds the scene and the viewer, and stays a safe script', () => {
+    const html = renderHtml(result);
+    expect(html).toContain('<canvas id="v3d">');
+    expect(html).toContain('window.SCENE3D = {"boxes":');
+    expect(html).toContain('data-doors="open"');
+    const evil = renderHtml({ ...result, panels: result.panels.map((p, i) => (i === 0 ? { ...p, id: '</script><b>x' } : p)) });
+    expect(evil).not.toContain('"</script><b>x"');
+  });
+
+  it('a construction with one door works too (box)', () => {
+    const boxInput = JSON.parse(readFileSync(new URL('../../samples/v2/box-600x720x500.json', import.meta.url), 'utf8'));
+    const s = scene3d(build(rules, boxInput));
+    expect(s.boxes.find((b) => b.role === 'door')!.hinge).toBe('left');
+    expect(s.markers).toEqual([]);
+  });
+});
+
+describe('orientation (face1): every panel drawn as a normal drawing of its side 1', () => {
+  const input = JSON.parse(readFileSync(new URL('../../samples/v2/wardrobe-2-section.json', import.meta.url), 'utf8'));
+  const r = build(rules, { ...input, plinth: 100, upper_zone: 600 });
+  const panel = (id: string) => r.panels.find((p) => p.id === id)!;
+
+  it('mirrors exactly the opposite-handed panels', () => {
+    expect(r.panels.filter((p) => p.mirrored).map((p) => p.id)).toEqual(['side-right', 'bottom', 'plinth-back', 'divider']);
+    expect(r.notes.some((n) => n.includes('Orientation not checked'))).toBe(false);
+  });
+
+  it('the right side is the mirror of the left: same holes, x measured from its other end', () => {
+    const left = panel('side-left').drills.filter((d) => d.side === 1 && d.depth === 11).map((d) => d.x).sort((a, b) => a - b);
+    const right = panel('side-right').drills.filter((d) => d.side === 1 && d.depth === 11).map((d) => d.x).sort((a, b) => a - b);
+    expect(right).toEqual(left.map((x) => 2100 - x).sort((a, b) => a - b)); // bolts: bottom (109), top (2091), plinth (25, 75)
+    expect(right).toContain(2075); // plinth bolt 25 mm from the floor end = 2075 from the top end
+  });
+
+  it('the divider pins are measured from its upper end', () => {
+    const shelf = panel('shelf-l1');
+    const pin = panel('divider').drills.filter((d) => d.side === 1 && d.d === 5);
+    expect(pin[0].x).toBe(1964 - (shelf.place!.y - 118 - 2.5)); // 1964 high, lower end at 118
+  });
+
+  it('a face1 that is not one of the panel’s faces is an error', () => {
+    const bad = parseRuleFile(
+      'construction/x.md',
+      `---
+id: construction.x
+kind: construction
+title: t
+inputs: [w]
+panels:
+  - { id: p, role: side, name: P, w: w, h: w, t: 18, grain: vertical, edging: [], face1: '+y', place: { x: 0, y: 0, z: 0, plane: side } }
+  - { id: q, role: bottom, name: Q, w: w, h: w, t: 18, grain: any, edging: [], place: { x: 0, y: 0, z: 0, plane: flat } }
+joints:
+  - { a: p, b: q, length: w, b_end: left, outer_face: f }
+examples:
+  - in: {}
+    error: x
+---
+`,
+    );
+    const set = buildRuleSet([...rules.list.filter((x) => x.kind !== 'construction'), bad]);
+    expect(codeOf(() => build(set, { construction: 'construction.x', w: 500, faces: { f: { outer_face_visible: true, outer_face_reachable: true } }, conditions: { reassembly: false, caps_ok: false } }))).toBe('bad-input');
   });
 });

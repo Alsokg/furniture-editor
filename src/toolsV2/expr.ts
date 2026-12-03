@@ -1,9 +1,16 @@
 import { ToolError } from './errors.ts';
 import type { Expr } from './types.ts';
 
+/** Functions an expression may call. */
+const FUNCTIONS: Record<string, (x: number) => number> = {
+  // 1e-9 so float noise like 554.9999999 does not lose a millimetre.
+  floor: (x) => Math.floor(x + 1e-9),
+};
+
 /**
  * Evaluates a rule value: a number, or an arithmetic expression over named
- * variables (`t_b / 2`, `t_a`). Supports + - * / and parentheses. No `eval`.
+ * variables (`t_b / 2`, `t_a`). Supports + - * /, parentheses and `floor(…)`
+ * (round down to a whole number — e.g. whole-millimetre door sizes). No `eval`.
  */
 export function evalExpr(input: Expr, vars: Record<string, number>): number {
   if (typeof input === 'number') return input;
@@ -24,6 +31,12 @@ export function evalExpr(input: Expr, vars: Record<string, number>): number {
     }
     if (tok === '-') return -primary();
     if (/^\d/.test(tok)) return Number(tok);
+    if (tok in FUNCTIONS && peek() === '(') {
+      next();
+      const value = sum();
+      if (next() !== ')') throw bad(expr, `missing ) after ${tok}(`);
+      return FUNCTIONS[tok](value);
+    }
     if (/^[a-z_]\w*$/i.test(tok)) {
       if (!(tok in vars)) {
         throw new ToolError('unknown-variable', `Unknown variable "${tok}" in "${expr}"`, {

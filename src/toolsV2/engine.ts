@@ -79,7 +79,7 @@ export function checkHole(rule: ConstraintRule, hole: unknown, t: unknown): { ok
         allowed: rule.allowed[cls],
       });
     }
-  } else if (holeClass(h) === 'face_blind' && h.depth > thickness - rule.min_wall + 1e-9) {
+  } else if (rule.check === 'min_wall' && holeClass(h) === 'face_blind' && h.depth > thickness - rule.min_wall + 1e-9) {
     throw new ToolError(
       'wall-too-thin',
       `${label}: ${h.depth} mm deep in ${thickness} mm board leaves ${tidy(thickness - h.depth)} mm (minimum ${rule.min_wall}).`,

@@ -6,13 +6,18 @@ import type { Drill, JointHole, JointRule } from './types.ts';
  * lower-left, face 1 up; side 1/6 = faces, 2/3/4/5 = L/T/R/B edges).
  *
  * This is the one place that knows panel frames. Conventions:
- *   - a carcass panel's inner face is written as side 1 (UNVERIFIED against a
- *     real ViyarPro import — see drill-skill/skill.md "unverified face conventions");
+ *   - a carcass panel's inner face is written as side 1; side-6 holes use the
+ *     same x/y as side 1, seen through the board (both confirmed by a test
+ *     import into ViyarPro, 2026-12-03 — see docs/viyarpro-project-format.md);
  *   - a divider's side 1 is its left face (toward the left section), side 6 its right face;
  *   - a door's inner (back) face is side 6;
  *   - vertical panels (side, divider): x runs up the height from the lower end, y back from the front edge;
  *   - top / bottom: x runs left → right from the left end, y back from the front edge;
  *   - end holes carry x = position across the thickness, y = along the joint.
+ *
+ * These frames are canonical per panel kind; for opposite-handed panels they are
+ * the mirror image of a drawing of side 1, and build (orientPanel in
+ * construction.ts) measures those panels' x from the other end using `face1`.
  */
 export interface FlatInput {
   /** Which end of panel b the joint is at (for a door: its hinge edge). */
@@ -26,7 +31,10 @@ export interface FlatInput {
   /**
    * Where the joint sits on panel a, along a's flat x, for joints away from a's ends:
    *   - top/bottom ↔ divider: x of the divider's left face (side 1) on the top/bottom;
-   *   - side/divider ↔ shelf: height of the shelf's lower face above a's lower end.
+   *   - side/divider ↔ shelf: height of the shelf's lower face above a's lower end;
+   *   - side ↔ bottom on a plinth: height of the bottom's lower face above the side's lower end;
+   *   - side ↔ plinth: y of the plinth's back face, back from the side's front edge;
+   *   - side ↔ door: height of the door's lower edge above the side's lower end.
    */
   a_at?: number;
   /** Which face of panel a gets the face holes: inner (side 1, default) or outer (side 6). */
@@ -35,14 +43,33 @@ export interface FlatInput {
 
 type Mapper = (h: JointHole, f: FlatInput) => Drill;
 
-/** Side (panel a) holes, `fromTop` = joint at the side's upper end. */
+/**
+ * Side (panel a) holes, `fromTop` = joint at the side's upper end. A bottom
+ * raised off the side's lower end (on a plinth) gives its height as `a_at`.
+ */
 function sideFace(fromTop: boolean): Mapper {
   return (h, f) => {
     if (h.at !== 'a.inner_face') throw unmapped(h);
-    const x = fromTop ? need(f, 'a_height', "the side height, for holes at the side's top end") - h.v : h.v;
+    const x = fromTop ? need(f, 'a_height', "the side height, for holes at the side's top end") - h.v : (f.a_at ?? 0) + h.v;
     return drill(1, x, h.u, h);
   };
 }
+
+/**
+ * Side (panel a) with a plinth board between the sides at the front: the joint
+ * runs up the side from the floor (x = u); `a_at` is the y on the side of the
+ * plinth's back (inner) face, so the holes sit `v` in front of it.
+ */
+const plinthSide: Mapper = (h, f) => {
+  if (h.at !== 'a.inner_face') throw unmapped(h);
+  return drill(1, h.u, need(f, 'a_at', "the y of the plinth's back face on the side") - h.v, h);
+};
+
+/** Side with the back plinth board: its inner face is its front face, at y = `a_at`; holes sit `v` behind it. */
+const plinthBackSide: Mapper = (h, f) => {
+  if (h.at !== 'a.inner_face') throw unmapped(h);
+  return drill(1, h.u, need(f, 'a_at', "the y of the back plinth board's front face on the side") + h.v, h);
+};
 
 /** Top/bottom (panel b): end holes on edge 2/4, face holes on side 1 near that end. */
 const capturedCarcass: Mapper = (h, f) => {
@@ -76,6 +103,12 @@ const shelfWall: Mapper = (h, f) => {
   return drill(f.a_face === 'outer' ? 6 : 1, need(f, 'a_at', "the height of the shelf's lower face on panel a") - h.v, h.u, h);
 };
 
+/** Side (panel a) carrying a door: hinge-plate holes at the door's lower edge (`a_at`) + u, `v` back from the front edge. */
+const doorSide: Mapper = (h, f) => {
+  if (h.at !== 'a.inner_face') throw unmapped(h);
+  return drill(1, need(f, 'a_at', "the height of the door's lower edge on the side") + h.u, h.v, h);
+};
+
 /** Door (panel b): cups in the back face (side 6), x along the height, y from the hinge edge. */
 const door: Mapper = (h, f) => {
   if (h.at !== 'b.inner_face') throw unmapped(h);
@@ -91,14 +124,18 @@ const none: Mapper = (h) => {
 const MAPS: Record<string, { a: Mapper; b: Mapper }> = {
   'joint.side-bottom': { a: sideFace(false), b: capturedCarcass },
   'joint.side-top': { a: sideFace(true), b: capturedCarcass },
-  'joint.side-door': { a: sideFace(false), b: door },
+  'joint.side-door': { a: doorSide, b: door },
   'joint.bottom-divider': { a: underDivider, b: dividerEnd(false) },
   'joint.top-divider': { a: underDivider, b: dividerEnd(true) },
   'joint.side-shelf': { a: shelfWall, b: none },
+  'joint.side-plinth': { a: plinthSide, b: capturedCarcass },
+  'joint.side-plinth-back': { a: plinthBackSide, b: capturedCarcass },
   'joint.divider-shelf': { a: shelfWall, b: none },
 };
 
 export function flatHoles(joint: JointRule, holes: JointHole[], raw: unknown): Record<string, Drill[]> {
+  // A hole-less connector (e.g. screws driven straight in) has nothing to map.
+  if (!holes.length) return { [joint.a]: [], [joint.b]: [] };
   const map = MAPS[joint.id];
   if (!map) throw new ToolError('no-flat-mapping', `Flat-frame mapping is not defined for ${joint.id} yet.`, { joint: joint.id });
   const f = checkFlat(raw);

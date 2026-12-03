@@ -11,6 +11,7 @@ import type {
   HardwareSpec,
   HoleSpec,
   JointRule,
+  FittingSpec,
   JointSpec,
   PanelSpec,
   Rule,
@@ -87,7 +88,12 @@ export function parseRuleFile(path: string, text: string): Rule {
       };
     }
     case 'connector':
-      return { ...base, kind, holes: r.holes(), hardware: r.hardware() };
+    {
+      const hardware = r.hardware();
+      // A connector with no holes (screws driven straight in) must at least name its hardware.
+      const holes = head.holes !== undefined && Array.isArray(head.holes) && head.holes.length === 0 && hardware.length ? [] : r.holes();
+      return { ...base, kind, holes, hardware };
+    }
     case 'placement': {
       const common = { ...base, kind, inset: r.num('inset'), min_spacing: r.num('min_spacing') };
       if (head.counts !== undefined) {
@@ -99,12 +105,17 @@ export function parseRuleFile(path: string, text: string): Rule {
       return { ...common, max_step: r.num('max_step'), min_count: r.num('min_count') };
     }
     case 'construction':
-      return { ...base, kind, inputs: r.strList('inputs'), panels: r.panels(), joints: r.jointSpecs() };
+      return { ...base, kind, inputs: r.strList('inputs'), panels: r.panels(), joints: r.jointSpecs(), fittings: r.fittings() };
     case 'select':
       return { ...base, kind, inputs: r.strList('inputs'), computed: r.strList('computed', true), steps: r.steps() };
     case 'constraint': {
-      const check = r.oneOf('check', ['allowed_diameters', 'min_wall'] as const);
+      const check = r.oneOf('check', ['allowed_diameters', 'min_wall', 'min_spacing'] as const);
       if (check === 'min_wall') return { ...base, kind, check, min_wall: r.num('min_wall') };
+      if (check === 'min_spacing') {
+        const exempt = head.exempt_d ?? [];
+        if (!Array.isArray(exempt) || !exempt.every((n) => typeof n === 'number')) throw invalid(path, '"exempt_d" must be a list of diameters');
+        return { ...base, kind, check, min_spacing: r.num('min_spacing'), exempt_d: exempt as number[] };
+      }
       const allowed = r.obj('allowed');
       const out = {} as Record<HoleClass, number[]>;
       for (const cls of HOLE_CLASSES) {
@@ -161,6 +172,7 @@ function checkConstruction(rule: ConstructionRule, rules: Rule[]): void {
     panels.set(p.id, p);
     const exprs: [string, Expr][] = (['w', 'h', 't'] as const).map((f) => [f, p[f]]);
     if (p.place) exprs.push(['place.x', p.place.x], ['place.y', p.place.y], ['place.z', p.place.z]);
+    if (p.when !== undefined) exprs.push(['when', p.when]);
     for (const [field, value] of exprs) {
       try {
         evalExpr(value, vars);
@@ -186,6 +198,20 @@ function checkConstruction(rule: ConstructionRule, rules: Rule[]): void {
         throw invalid(rule.file, `${where}.${field}: ${(e as Error).message}`);
       }
     }
+  });
+  rule.fittings.forEach((f, i) => {
+    const where = `fitting ${i + 1} (${f.connector} on ${f.panel})`;
+    if (!panels.has(f.panel)) throw invalid(rule.file, `${where}: panel "${f.panel}" is not in panels`);
+    const conn = rules.find((r): r is ConnectorRule => r.kind === 'connector' && r.id === `connector.${f.connector}`);
+    if (!conn) throw invalid(rule.file, `${where}: no rule connector.${f.connector}`);
+    if (conn.holes.some((h) => h.at !== 'b.end')) throw invalid(rule.file, `${where}: a fitting's connector may only have b.end holes`);
+    [...f.at, ...(f.when !== undefined ? [f.when] : [])].forEach((a, k) => {
+      try {
+        evalExpr(a, vars);
+      } catch (e) {
+        throw invalid(rule.file, `${where}.at[${k}]: ${(e as Error).message}`);
+      }
+    });
   });
 }
 
@@ -359,10 +385,15 @@ class Reader {
       for (const key of ['w', 'h', 't'] as const) {
         if (typeof p[key] !== 'number' && typeof p[key] !== 'string') throw invalid(this.path, `${where}: "${key}" must be a number or expression`);
       }
-      if (p.grain !== 'vertical' && p.grain !== 'any') throw invalid(this.path, `${where}: "grain" must be vertical or any`);
+      if (p.grain !== 'vertical' && p.grain !== 'horizontal' && p.grain !== 'any') throw invalid(this.path, `${where}: "grain" must be vertical, horizontal or any`);
       if (!Array.isArray(p.edging) || !p.edging.every((e) => (EDGES as readonly unknown[]).includes(e))) {
         throw invalid(this.path, `${where}: "edging" must be a list of ${EDGES.join(', ')}`);
       }
+      if (p.when !== undefined && typeof p.when !== 'number' && typeof p.when !== 'string') {
+        throw invalid(this.path, `${where}: "when" must be a number or expression`);
+      }
+      const FACES = ['+x', '-x', '+y', '-y', '+z', '-z'];
+      if (p.face1 !== undefined && !FACES.includes(p.face1 as string)) throw invalid(this.path, `${where}: "face1" must be one of ${FACES.join(', ')}`);
       let place: PanelSpec['place'];
       if (p.place !== undefined) {
         const pl = p.place;
@@ -384,6 +415,30 @@ class Reader {
         grain: p.grain,
         edging: p.edging as PanelSpec['edging'],
         ...(place ? { place } : {}),
+        ...(p.when !== undefined ? { when: p.when as Expr } : {}),
+        ...(p.face1 !== undefined ? { face1: p.face1 as PanelSpec['face1'] } : {}),
+      };
+    });
+  }
+
+  fittings(): FittingSpec[] {
+    const v = this.head.fittings ?? [];
+    if (!Array.isArray(v)) throw invalid(this.path, '"fittings" must be a list');
+    return v.map((f, i) => {
+      const where = `fitting ${i + 1}`;
+      if (!isObj(f)) throw invalid(this.path, `${where} must be a mapping`);
+      if (typeof f.panel !== 'string' || typeof f.connector !== 'string') throw invalid(this.path, `${where}: "panel" and "connector" must be strings`);
+      if (![2, 3, 4, 5].includes(f.side as number)) throw invalid(this.path, `${where}: "side" must be an edge, 2, 3, 4 or 5`);
+      if (!Array.isArray(f.at) || !f.at.length || !f.at.every((a) => typeof a === 'number' || typeof a === 'string')) {
+        throw invalid(this.path, `${where}: "at" must be a non-empty list of numbers or expressions`);
+      }
+      if (f.when !== undefined && typeof f.when !== 'number' && typeof f.when !== 'string') throw invalid(this.path, `${where}: "when" must be a number or expression`);
+      return {
+        panel: f.panel,
+        connector: f.connector,
+        side: f.side as FittingSpec['side'],
+        at: f.at as Expr[],
+        ...(f.when !== undefined ? { when: f.when as Expr } : {}),
       };
     });
   }

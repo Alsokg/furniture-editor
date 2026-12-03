@@ -65,6 +65,23 @@ project (@currency @version=1 @costOperation @costMaterial @cost @date @orderDat
 - Edge `@param` for a `kromka` edge references a band material `@id`
   (= internal butt index + 2, because id 1 is the sheet).
 
+## Coordinates — confirmed by a test import (2026-12-03)
+
+A one-panel test file (600 × 300, holes near chosen corners on side 1, side 6 and
+edge 2, band on the `bottom` edge) imported into ViyarPro showed, in its part view
+(origin lower-left, x right, y up):
+
+- **side 1** holes at their `x`/`y` as written — the part view is a drawing of side 1;
+- **side 6** holes at the **same** `x`/`y` position in that view — side-6
+  coordinates are side 1's, seen through the board (not mirrored);
+- an **edge 2** hole on the left short edge (x = 0), `y` along it;
+- the `bottom` edge band on the y = 0 edge.
+
+So a panel's data must be a normal (right-handed) drawing of side 1 — which is why
+`build` mirrors opposite-handed panels (`face1`, `orientPanel`). A part sent with
+`grain="0"` from a textured board gets the warning «Матеріал текстурований… деталь має
+виключену текстуру»: lock the grain (`vertical` / `horizontal`) on every visible part.
+
 ## Hardware («Доданий товар»)
 
 How a `.project` file carries purchased hardware is **not known**: no documented

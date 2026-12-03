@@ -21,13 +21,20 @@ examples:
       length: 714
       t_a: 18
       t_b: 18
-      flat: { b_end: left, b_width: 594 }
+      flat: { b_end: left, b_width: 594, a_at: 3 }
     out:
       flat:
-        side: []
+        side:
+          - { side: 1, x: 87, y: 37, d: 5, depth: 12 }
+          - { side: 1, x: 119, y: 37, d: 5, depth: 12 }
+          - { side: 1, x: 601, y: 37, d: 5, depth: 12 }
+          - { side: 1, x: 633, y: 37, d: 5, depth: 12 }
         door:
           - { side: 6, x: 100, y: 22.5, d: 35, depth: 12.5 }
           - { side: 6, x: 614, y: 22.5, d: 35, depth: 12.5 }
+  - name: the door's height on the side is required for the plate holes
+    in: { a: side, b: door, length: 714, t_a: 18, t_b: 18, flat: { b_end: left, b_width: 594 } }
+    error: missing-input
   - name: right-hinged door, flat frame
     in:
       a: side
@@ -35,7 +42,7 @@ examples:
       length: 714
       t_a: 18
       t_b: 18
-      flat: { b_end: right, b_width: 594 }
+      flat: { b_end: right, b_width: 594, a_at: 3 }
     out:
       flat:
         door:
@@ -55,6 +62,6 @@ joint-local terms the side is panel `a` and the door is panel `b`:
 
 There is only one connector (`connector.hinge-cup`), so no select rule.
 
-Not covered yet: the hinge **mounting-plate** holes in the side. The side gets
-no holes from this rule — they are marked and screwed by hand until a plate rule
-exists.
+The side gets the **mounting-plate** holes (see `connector.hinge-cup`): for
+them `flat.a_at` (`at` in a construction) is the height of the **door's lower
+edge** above the side's lower end, so a plate hole sits at `a_at + u ± 16`.
